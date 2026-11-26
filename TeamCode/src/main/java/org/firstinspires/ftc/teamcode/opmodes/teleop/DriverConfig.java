@@ -18,13 +18,16 @@ public class DriverConfig extends OpMode {
 	public void init_loop() {
 		switch (line) {
 			case 0:
-				telemetry.addData("\n", "-> Jose\n    Fernando\n    Programming");
+				telemetry.addData("", "-> Jose\n    Fernando\n    Kai\n -> Programming");
 				break;
 			case 1:
-				telemetry.addData("\n", "    Jose\n-> Fernando\n    Programming");
+				telemetry.addData("", "    Jose\n-> Fernando\n    Kai\n -> Programming");
 				break;
 			case 2:
-				telemetry.addData("\n", "    Jose\n    Fernando\n-> Programming");
+				telemetry.addData("", "    Jose\n    Fernando\n-> Kai\n -> Programming");
+				break;
+			case 3:
+				telemetry.addData("", "    Jose\n    Fernando\n   Kai\n -> Programming");
 				break;
 		}
 		telemetry.update();
@@ -46,6 +49,9 @@ public class DriverConfig extends OpMode {
 				blackboard.put("Driver", Driver.F);
 				break;
 			case 2:
+				blackboard.put("Driver", Driver.F);
+				break;
+			case 3:
 				blackboard.put("Driver", Driver.P);
 				break;
 			default:

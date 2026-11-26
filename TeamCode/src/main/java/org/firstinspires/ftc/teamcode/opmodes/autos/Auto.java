@@ -4,6 +4,7 @@ import com.pedropathing.follower.Follower;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.skeletonarmy.marrow.zones.Point;
 import com.skeletonarmy.marrow.zones.PolygonZone;
@@ -17,6 +18,7 @@ import java.util.List;
 
 //import org.firstinspires.ftc.teamcode.CommandBase.Robot;
 
+@Disabled
 @Autonomous(name = "Auto", group = "Auto")
 public class Auto extends LinearOpMode {
 	Follower follower = Constants.create(hardwareMap);

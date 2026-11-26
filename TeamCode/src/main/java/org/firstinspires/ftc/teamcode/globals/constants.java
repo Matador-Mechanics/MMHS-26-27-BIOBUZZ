@@ -19,6 +19,7 @@ public class constants {
 	public enum Driver {
 		J,
 		F,
+		K,
 		P,
 		UNKNOWN
 	}

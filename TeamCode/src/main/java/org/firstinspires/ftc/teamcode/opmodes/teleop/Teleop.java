@@ -1,7 +1,9 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
@@ -12,32 +14,35 @@ import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import com.seattlesolvers.solverslib.util.MathUtils;
 
+import org.firstinspires.ftc.robotcontroller.external.samples.SensorGoBildaPinpoint;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.firstinspires.ftc.teamcode.commandBase.subsystems.Drive;
-import org.firstinspires.ftc.teamcode.commandBase.subsystems.Vision;
 import org.firstinspires.ftc.teamcode.globals.constants;
 import org.psilynx.psikit.core.Logger;
 import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 
-@PsiKitAutoLog(rlogPort = constants.rlogPort, rlogFolder = "/sdcard/FIRST/PsiKit/")
+@PsiKitAutoLog(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 //@Disabled
 @TeleOp(name = "TeleOp", group = "TeleOp")
 public class Teleop extends OpMode {
 
 	MotorEx fL, fR, bL, bR, IntakeMotor, PollenMotor, NectarMotor;
-	Servo PollenDoor, NectarDoor;
 	MecanumDrive mecanumDrive;
-	GamepadEx GP1;
+	Servo PollenDoor, NectarDoor;
+	CRServo NectarIndicator, PollenIndicator;
+	GamepadEx GP1, GP1Old, GP2, GP2Old;
 	VoltageSensor voltageSensor;
-	GamepadEx GP1Old;
+	//GoBildaPinpointDriver pinpoint;
+	//TODO: FIX PINPOINT
 	final double deadzone = 0.325;
+	double pollenRPM = 4250;
+	double nectarRPM = 0;//4250;
 
 	@Override
 	public void init() {
+		telemetry.addData("State:", "Initializing");
+		telemetry.update();
 		Logger.start();
 		resetRuntime();
-		//Drive drive = new Drive(this);
-		//Vision vision = new Vision(this);
 		fL = new MotorEx(hardwareMap, "frontLeft");
 		fL.motor.setDirection(DcMotorSimple.Direction.REVERSE);
 		fR = new MotorEx(hardwareMap, "frontRight");
@@ -50,19 +55,19 @@ public class Teleop extends OpMode {
 		mecanumDrive = new MecanumDrive(fL, fR, bL, bR);
 
 		IntakeMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("intakeMotor"));
-		IntakeMotor.setRunMode(Motor.RunMode.VelocityControl);
+		IntakeMotor.setRunMode(Motor.RunMode.RawPower);
 		IntakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
 		IntakeMotor.setInverted(false);
 
 		PollenMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("pollenMotor"));
 		PollenMotor.setRunMode(Motor.RunMode.VelocityControl);
 		PollenMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
-		PollenMotor.setInverted(false);
+		PollenMotor.setInverted(true);
 
 		NectarMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("nectarMotor"));
 		NectarMotor.setRunMode(Motor.RunMode.VelocityControl);
 		NectarMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
-		NectarMotor.setInverted(true);
+		NectarMotor.setInverted(false);
 
 		PollenDoor =  hardwareMap.get(Servo.class, constants.hardwareStrings.get("pollenDoor"));
 
@@ -70,7 +75,18 @@ public class Teleop extends OpMode {
 
 		voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
+		PollenIndicator = hardwareMap.get(CRServo.class, "rightSignalLight");
+
+		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
+
+		//pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+		//TODO: FIX PINPOINT
+
 		GP1 = new GamepadEx(gamepad1);
+		GP2 = new GamepadEx(gamepad2);
+
+		telemetry.addData("State:", "Ready");
+		telemetry.update();
 	}
 
 	@Override
@@ -79,24 +95,69 @@ public class Teleop extends OpMode {
 	}
 
 	@Override
+	public void start() {
+		//pinpoint.initialize();
+		//TODO: FIX PINPOINT
+	}
+
+	@Override
 	public void loop() {
 		logger();
+		if (pollenRPM > 4500) {
+			pollenRPM = 4500;
+		}
+		if (nectarRPM > 3000) {
+			nectarRPM = 3000;
+		}
 		GP1Old = GP1;
+		GP2Old = GP2;
 		GP1 = new GamepadEx(gamepad1);
+		GP2 = new GamepadEx(gamepad2);
 		if (GP1 != GP1Old) {
 			drive();
 		}
+		if (GP1.getButton(GamepadKeys.Button.TRIANGLE)) {
+			pollenRPM += 50;
+		} else if (GP1.getButton(GamepadKeys.Button.CIRCLE)) {
+			pollenRPM -= 50;
+		}
+		if (GP1.getButton(GamepadKeys.Button.SQUARE)) {
+			//nectarRPM += 50;
+		} else if (GP1.getButton(GamepadKeys.Button.X)) {
+			//nectarRPM -= 50;
+		}
 		if (GP1.getTrigger(GamepadKeys.Trigger.LEFT_TRIGGER) > 0.1) {
-			IntakeMotor.setVelocity(ticksToVelocity(2000 * MathUtils.clamp(GP1.getTrigger(GamepadKeys.Trigger.LEFT_TRIGGER), 0.1, 1), 5));
+			IntakeMotor.motor.setPower(0.5);
+		} else if (GP1.getButton(GamepadKeys.Button.PS)) {
+			IntakeMotor.motor.setPower(-0.5);
 		} else {
 			IntakeMotor.stopMotor();
 		}
+
 		if (GP1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER) > 0.1) {
-			PollenMotor.setVelocity(ticksToVelocity(2750, 1));
-			NectarMotor.setVelocity(ticksToVelocity(2750, 1));
+			PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
+			NectarMotor.setVelocity(ticksToVelocity(nectarRPM, 1));
 		} else {
 			PollenMotor.stopMotor();
 			NectarMotor.stopMotor();
+		}
+		if (PollenMotor.getVelocity() > pollenRPM * .5) {
+			if (PollenMotor.getVelocity() > pollenRPM * .9) {
+				ledManager("Good", PollenIndicator);
+			} else {
+				ledManager("Warn", PollenIndicator);
+			}
+		} else {
+			ledManager("Error", PollenIndicator);
+		}
+		if (NectarMotor.getVelocity() > nectarRPM * .5) {
+			if (NectarMotor.getVelocity() > nectarRPM * .9) {
+				ledManager("Good", NectarIndicator);
+			} else {
+				ledManager("Warn", NectarIndicator);
+			}
+		} else {
+			ledManager("Error", NectarIndicator);
 		}
 		if (GP1.getButton(GamepadKeys.Button.DPAD_LEFT)) {
 			NectarDoor.setPosition(1);
@@ -157,5 +218,59 @@ public class Teleop extends OpMode {
 		Logger.recordOutput("Front Right Current", fR.getCurrent(CurrentUnit.AMPS));
 		Logger.recordOutput("Back Left Current", bL.getCurrent(CurrentUnit.AMPS));
 		Logger.recordOutput("Back Right Current", bR.getCurrent(CurrentUnit.AMPS));
+		//Logger.recordOutput("Pose", pinpoint.getPosition().toString());
+		//TODO: FIX PINPOINT
+		telemetry.addData("nectarRPM", nectarRPM);
+		telemetry.addData("currentPollenRPM", NectarMotor.getVelocity());
+		telemetry.addData("pollenRPM", PollenMotor.getVelocity());
+		telemetry.addData("currentPollenRPM", pollenRPM);
+		telemetry.update();
+	}
+	private void ledManager(String type, CRServo light){
+		switch (type) {
+			case "Clear":
+				light.setPower(.5); //White
+
+				break;
+			case "Good":
+				light.setPower(0); //Green
+
+				break;
+			case "Warn":
+				light.setPower(-.25); //Yellow
+
+				break;
+			case "Alert":
+				light.setPower(-.35); //Orange
+
+				break;
+			case "Error":
+				light.setPower(-0.44); //red
+
+				break;
+			case "Null":
+				light.setPower(-.6); //Blank
+
+				break;
+			case "Match Alert":
+				light.setPower(0); //Purple
+
+				break;
+			case "Blue":
+				light.setPower(0.216); //Blue
+
+				break;
+			case "Purple":
+				light.setPower(0.415); //Purple
+
+				break;
+			case "Pink":
+				light.setPower(0.275); //Pink
+
+				break;
+			default:
+				telemetry.addData("Led Manager Error", "Wrong or Invalid Input");
+				break;
+		}
 	}
 }
