@@ -7,18 +7,22 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
-import com.seattlesolvers.solverslib.util.MathUtils;
+import com.seattlesolvers.solverslib.util.Timing;
+import com.seattlesolvers.solverslib.util.Timing.*;
 
-import org.firstinspires.ftc.robotcontroller.external.samples.SensorGoBildaPinpoint;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
 import org.psilynx.psikit.core.Logger;
 import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
+
+import java.util.concurrent.TimeUnit;
 
 @PsiKitAutoLog(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 //@Disabled
@@ -31,11 +35,21 @@ public class Teleop extends OpMode {
 	CRServo NectarIndicator, PollenIndicator;
 	GamepadEx GP1, GP1Old, GP2, GP2Old;
 	VoltageSensor voltageSensor;
+	ElapsedTime PollenClock = new ElapsedTime();
+	ElapsedTime NectarClock = new ElapsedTime();
+
 	//GoBildaPinpointDriver pinpoint;
 	//TODO: FIX PINPOINT
-	final double deadzone = 0.325;
-	double pollenRPM = 4250;
+	final double deadZone = 0.325;
+	final double nectarDownTime = 0.08;
+	final double pollenDownTime = 0.18;
+	double PollenWaitTime = 1.5;
+	double pollenRPM = 3700;
 	double nectarRPM = 0;//4250;
+	boolean pollenDoorTrig = false;
+	boolean nectarDoorTrig = false;
+	boolean pollenButtonTrig = false;
+	Timing.Rate ledRefresh = new Timing().new Rate(500);
 
 	@Override
 	public void init() {
@@ -80,6 +94,10 @@ public class Teleop extends OpMode {
 		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
 
 		//pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+		//pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+		//pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+		//pinpoint.setOffsets(1.5, -.5, DistanceUnit.INCH);
+		//pinpoint.initialize();
 		//TODO: FIX PINPOINT
 
 		GP1 = new GamepadEx(gamepad1);
@@ -133,6 +151,9 @@ public class Teleop extends OpMode {
 		} else {
 			IntakeMotor.stopMotor();
 		}
+		if (ledRefresh.atTime()) {
+
+		}
 
 		if (GP1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER) > 0.1) {
 			PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
@@ -141,8 +162,8 @@ public class Teleop extends OpMode {
 			PollenMotor.stopMotor();
 			NectarMotor.stopMotor();
 		}
-		if (PollenMotor.getVelocity() > pollenRPM * .5) {
-			if (PollenMotor.getVelocity() > pollenRPM * .9) {
+		if (PollenMotor.getVelocity() > (pollenRPM * 28 /60) * .5) {
+			if (PollenMotor.getVelocity() > (pollenRPM * 28 /60) * .9) {
 				ledManager("Good", PollenIndicator);
 			} else {
 				ledManager("Warn", PollenIndicator);
@@ -150,8 +171,8 @@ public class Teleop extends OpMode {
 		} else {
 			ledManager("Error", PollenIndicator);
 		}
-		if (NectarMotor.getVelocity() > nectarRPM * .5) {
-			if (NectarMotor.getVelocity() > nectarRPM * .9) {
+		if (NectarMotor.getVelocity() > (nectarRPM * 28 /60) * .5) {
+			if (NectarMotor.getVelocity() > (nectarRPM * 28 /60) * .9) {
 				ledManager("Good", NectarIndicator);
 			} else {
 				ledManager("Warn", NectarIndicator);
@@ -159,16 +180,9 @@ public class Teleop extends OpMode {
 		} else {
 			ledManager("Error", NectarIndicator);
 		}
-		if (GP1.getButton(GamepadKeys.Button.DPAD_LEFT)) {
-			NectarDoor.setPosition(1);
-		} else {
-			NectarDoor.setPosition(0);
-		}
-		if (GP1.getButton(GamepadKeys.Button.DPAD_RIGHT)) {
-			PollenDoor.setPosition(0);
-		} else {
-			PollenDoor.setPosition(1);
-		}
+		timePollenDoor();
+		timeNectarDoor();
+
 	}
 
 	public double motorVoltage(double volts) {
@@ -189,9 +203,9 @@ public class Teleop extends OpMode {
 //				mecanumDrive.stop();
 //			}
 //		} else {
-			double rX = deadzone(GP1.getRightX());
-			double rY = deadzone(GP1.getRightY());
-			double lX = deadzone(GP1.getLeftX());
+			double rX = deadZone(GP1.getRightX());
+			double rY = deadZone(GP1.getRightY());
+			double lX = deadZone(GP1.getLeftX());
 			mecanumDrive.driveRobotCentric(rX, -rY, lX, false);
 //		}
 	}
@@ -200,8 +214,8 @@ public class Teleop extends OpMode {
 		return RPM * 28 / 60 * gearRatio;
 	}
 
-	public double deadzone(double input) {
-		if (Math.abs(input) <= deadzone){
+	public double deadZone(double input) {
+		if (Math.abs(input) <= deadZone){
 			return 0;
 		} else {
 			return input;
@@ -213,6 +227,7 @@ public class Teleop extends OpMode {
 		Logger.recordOutput("Voltage", voltageSensor.getVoltage());
 		Logger.recordOutput("Intake RPM", IntakeMotor.getVelocity() / (28 * 5) * 60);
 		Logger.recordOutput("Pollen RPM", PollenMotor.getVelocity() / 28 * 60);
+		Logger.recordOutput("Desired Pollen RPM", pollenRPM);
 		Logger.recordOutput("Nectar RPM", NectarMotor.getVelocity() / 28 * 60);
 		Logger.recordOutput("Front Left Current", fL.getCurrent(CurrentUnit.AMPS));
 		Logger.recordOutput("Front Right Current", fR.getCurrent(CurrentUnit.AMPS));
@@ -221,7 +236,7 @@ public class Teleop extends OpMode {
 		//Logger.recordOutput("Pose", pinpoint.getPosition().toString());
 		//TODO: FIX PINPOINT
 		telemetry.addData("nectarRPM", nectarRPM);
-		telemetry.addData("currentPollenRPM", NectarMotor.getVelocity());
+		telemetry.addData("currentNectarRPM", NectarMotor.getVelocity());
 		telemetry.addData("pollenRPM", PollenMotor.getVelocity());
 		telemetry.addData("currentPollenRPM", pollenRPM);
 		telemetry.update();
@@ -273,4 +288,73 @@ public class Teleop extends OpMode {
 				break;
 		}
 	}
+	private void timePollenDoor() {
+		if (GP1.getButton(GamepadKeys.Button.DPAD_RIGHT) && pollenButtonTrig == false) {
+			PollenClock.reset();
+			telemetry.addData("Elapsed Time", PollenClock.seconds());
+			pollenButtonTrig = true;
+			pollenDoorTrig = true;
+		}
+		if (!GP1.getButton(GamepadKeys.Button.DPAD_RIGHT) && pollenButtonTrig == true) {
+			pollenButtonTrig = false;
+			pollenDoorTrig = false;
+			PollenDoor.setPosition(.5);
+		}
+		if (pollenDoorTrig == true) {
+			if (PollenClock.seconds() >= 0 && PollenClock.seconds() <= pollenDownTime) {
+				PollenDoor.setPosition(0);
+				telemetry.update();
+			} else if (PollenClock.seconds() >= pollenDownTime && PollenClock.seconds() <= pollenDownTime+PollenWaitTime) {
+				PollenDoor.setPosition(.5);
+				telemetry.update();
+
+			}  else if (PollenClock.seconds() >= pollenDownTime+PollenWaitTime && PollenClock.seconds() <= 2*pollenDownTime+PollenWaitTime) { //door up and waiting bwteen launches (1-2)
+				PollenDoor.setPosition(0);
+				telemetry.update();
+			} else if (PollenClock.seconds() >= 2*pollenDownTime+PollenWaitTime && PollenClock.seconds() <= 2*pollenDownTime+2*PollenWaitTime) {
+				PollenDoor.setPosition(.5);
+				telemetry.update();
+
+			}
+			//door up and waiting bwteen launches (2-3)
+			else if (PollenClock.seconds() >= 2*pollenDownTime+2*PollenWaitTime && PollenClock.seconds() <= 3*pollenDownTime+2*PollenWaitTime) {
+				PollenDoor.setPosition(0);
+				telemetry.update();
+			}
+			else if (PollenClock.seconds() >= 3*pollenDownTime+2*PollenWaitTime && PollenClock.seconds() <= 3*pollenDownTime+3*PollenWaitTime) {
+				PollenDoor.setPosition(.5);
+				telemetry.update();
+
+			}
+			//door up and waiting bwteen launches (3-4)
+			else if (PollenClock.seconds() >= 3*pollenDownTime+3*PollenWaitTime && PollenClock.seconds() <= 4*pollenDownTime+3*PollenWaitTime) {
+				PollenDoor.setPosition(0);
+				telemetry.update();
+			}
+			else if (PollenClock.seconds() >= 4*pollenDownTime+3*PollenWaitTime && PollenClock.seconds() <= 4*pollenDownTime+4*PollenWaitTime) {
+				PollenDoor.setPosition(.5);
+				telemetry.update();
+				pollenDoorTrig = false;
+			}
+		}
+	}
+	private void timeNectarDoor() {
+		if (GP1.getButton(GamepadKeys.Button.DPAD_LEFT)) {
+			NectarClock.reset();
+			telemetry.addData("Elapsed Time", NectarClock.seconds());
+			nectarDoorTrig = true;
+		}
+		if (nectarDoorTrig == true) {
+			if (NectarClock.seconds() >= 0 && NectarClock.seconds() <= nectarDownTime) {
+				NectarDoor.setPosition(1);
+				telemetry.update();
+			}
+			if (NectarClock.seconds() >= nectarDownTime && NectarClock.seconds() <= 1) {
+				NectarDoor.setPosition(.5);
+				telemetry.update();
+				nectarDoorTrig = false;
+			}
+		}
+	}
+
 }

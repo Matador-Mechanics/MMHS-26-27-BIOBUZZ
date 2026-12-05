@@ -5,6 +5,7 @@ import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.globals.constants;
@@ -17,24 +18,28 @@ public class LimelightTrackingTest extends LinearOpMode {
 
 	Limelight3A limelight;
 	private Servo limelightServo;
+	CRServo NectarIndicator, PollenIndicator;
 
-	long sleepTime = 1000 / 6;
+	final long sleepTime = 15;
 	double power = .35;
 
-	double txMax = 15;
-	double txMin = 9;
+	double txMax = 5;
+	double txMin = -5;
 	double tyMax = 13.5;
 	double tyMin = 12;
 	double taMax = 2.35;
 	double taMin = 2.07;
-	double degree = 0;
-	double maxDegree = 300; //300 max for our GoBilda servos, 270 for rev
-	double multiplier = .5;
-	double servoInput = degree / maxDegree;
+	double MaxDegree = 300; //300 max for our GoBilda servos, 270 for rev
+	double degree = MaxDegree / 2;
+	double multiplier = 0.02;  //.1 for linear
+	double servoInput = degree / MaxDegree;
 
 
 	@Override
 	public void runOpMode() {
+		PollenIndicator = hardwareMap.get(CRServo.class, "rightSignalLight");
+
+		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
 
 		limelight = hardwareMap.get(Limelight3A.class, "limelight");
 		limelight.setPollRateHz(100); // This sets how often we ask Limelight for data (100 times per second)
@@ -46,9 +51,13 @@ public class LimelightTrackingTest extends LinearOpMode {
 		waitForStart();
 
 		while (opModeIsActive()) {
-			telemetry.update();
+			if (gamepad1.dpadDownWasPressed()){
+				multiplier -= 0.005;
+			} else if (gamepad1.dpadUpWasPressed()){
+				multiplier += 0.005;
+			}
 			localize();
-
+			telemetry.update();
 		}
 	}
 
@@ -72,40 +81,47 @@ public class LimelightTrackingTest extends LinearOpMode {
 			Logger.recordOutput("Target Y", ty);
 			Logger.recordOutput("Target Area", ta);
 			Logger.recordOutput("Estimated angle (degree)", degree);
-			telemetry.update();
-			
-			degree += tx;
-			if (degree / 300 > 1) {
-				servoInput = degree % maxDegree;
-			} else {
-				servoInput = degree;
-			}
-			limelightServo.setPosition(servoInput);
-			sleep(sleepTime);
 
-//			if (tx < txMin) {
-//				// turn right
-//				degree -= multiplier * (Math.abs((tx + 9.5) / 19.5));
-//				if (degree <= 0) {
-//					degree = 0;
-//				} else if (degree >= MaxDegree) {
-//					degree = MaxDegree;
-//				}
-//				servoInput = degree / MaxDegree;
-//				limelightServo.setPosition(servoInput);
-//				sleep(sleepTime);
-//			} else if (tx > txMax) {
-//				//turn left
-//				degree += multiplier * (Math.abs((tx + 9.5) / 19.5));
-//				if (degree <= 0) {
-//					degree = 0;
-//				} else if (degree >= MaxDegree) {
-//					degree = MaxDegree;
-//				}
-//				servoInput = degree / MaxDegree;
-//				limelightServo.setPosition(servoInput);
-//				sleep(sleepTime);
-//
+			
+//			degree += tx;
+//			if (degree / 300 > 1) {
+//				servoInput = degree % maxDegree;
+//			} else {
+//				servoInput = degree;
+//			}
+//			limelightServo.setPosition(servoInput);
+//			sleep(sleepTime);
+
+			double degreeOffset = multiplier * (tx * tx);
+			telemetry.addData("dps", degreeOffset * 1000 / sleepTime);
+
+			if (tx < txMin) {
+				// turn right
+				ledManager("Error", NectarIndicator);
+				ledManager("Null", PollenIndicator);
+				degree -= degreeOffset;
+				if (degree <= 0) {
+					degree = 0;
+				} else if (degree >= MaxDegree) {
+					degree = MaxDegree;
+				}
+				servoInput = degree / MaxDegree;
+				limelightServo.setPosition(servoInput);
+				sleep(sleepTime);
+			} else if (tx > txMax) {
+				//turn left
+				ledManager("Error", PollenIndicator);
+				ledManager("Null", NectarIndicator);
+				degree += degreeOffset;
+				if (degree <= 0) {
+					degree = 0;
+				} else if (degree >= MaxDegree) {
+					degree = MaxDegree;
+				}
+				servoInput = degree / MaxDegree;
+				limelightServo.setPosition(servoInput);
+				sleep(sleepTime);
+
 //			} else if (ta > taMax) {
 //				//move backward
 //
@@ -113,10 +129,12 @@ public class LimelightTrackingTest extends LinearOpMode {
 //				//move Forward
 //				//TODO:  ^^^  this year we won't be moving the physical bot but instead varying launcher velocity based on distance
 //				// so this should be a distance to velocity LUT - G
-//
-//			} else {
-//				telemetry.addData("done", 0);
-//			}
+
+			} else {
+				ledManager("Good", PollenIndicator);
+				ledManager("Good", NectarIndicator);
+				telemetry.addData("done", 0);
+			}
 
 		} else {
 			telemetry.addData("Limelight", "No Targets");
@@ -137,4 +155,52 @@ public class LimelightTrackingTest extends LinearOpMode {
 //		return tx;
 //		// TODO: Replace with the actual code.
 //	}
+
+	private void ledManager(String type, CRServo light){
+		switch (type) {
+			case "Clear":
+				light.setPower(.5); //White
+
+				break;
+			case "Good":
+				light.setPower(0); //Green
+
+				break;
+			case "Warn":
+				light.setPower(-.25); //Yellow
+
+				break;
+			case "Alert":
+				light.setPower(-.35); //Orange
+
+				break;
+			case "Error":
+				light.setPower(-0.44); //red
+
+				break;
+			case "Null":
+				light.setPower(-.6); //Blank
+
+				break;
+			case "Match Alert":
+				light.setPower(0); //Purple
+
+				break;
+			case "Blue":
+				light.setPower(0.216); //Blue
+
+				break;
+			case "Purple":
+				light.setPower(0.415); //Purple
+
+				break;
+			case "Pink":
+				light.setPower(0.275); //Pink
+
+				break;
+			default:
+				telemetry.addData("Led Manager Error", "Wrong or Invalid Input");
+				break;
+		}
+	}
 }

@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
 <Robot type="FirstInspires-FTC">
     <LynxUsbDevice name="Control Hub Portal" serialNumber="(embedded)" parentModuleAddress="173">
-        <LynxModule name="Expansion Hub 2" port="2">
+        <LynxModule name="Expansion Hub" port="2">
             <RevRoboticsUltraplanetaryHDHexMotor name="nectarMotor" port="0" />
             <RevRoboticsUltraplanetaryHDHexMotor name="intakeMotor" port="1" />
             <RevRoboticsUltraplanetaryHDHexMotor name="pollenMotor" port="3" />
-            <ContinuousRotationServo name="nectarHood" port="0" />
-            <ContinuousRotationServo name="pollenHood" port="1" />
-            <Servo name="rightSignalLight" port="3" />
+            <ContinuousRotationServo name="pollenHood" port="0" />
+            <ContinuousRotationServo name="nectarHood" port="1" />
+            <ContinuousRotationServo name="rightSignalLight" port="3" />
             <Servo name="pollenRampRight" port="4" />
             <Servo name="limelightServo" port="5" />
             <LynxEmbeddedIMU name="imu" port="0" bus="0" />
