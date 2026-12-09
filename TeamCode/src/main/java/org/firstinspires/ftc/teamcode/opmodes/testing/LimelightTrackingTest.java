@@ -20,7 +20,7 @@ public class LimelightTrackingTest extends LinearOpMode {
 	private Servo limelightServo;
 	CRServo NectarIndicator, PollenIndicator;
 
-	final long sleepTime = 15;
+	final long sleepTime = 5;
 	double power = .35;
 
 	double txMax = 5;
@@ -31,8 +31,13 @@ public class LimelightTrackingTest extends LinearOpMode {
 	double taMin = 2.07;
 	double MaxDegree = 300; //300 max for our GoBilda servos, 270 for rev
 	double degree = MaxDegree / 2;
-	double multiplier = 0.02;  //.1 for linear
+	double multiplier = 0.021/3;  //.1 for linear
+	double SearchSpeed = 3;
 	double servoInput = degree / MaxDegree;
+	boolean lookingDirection;
+	int WrapInterval = 10;
+	int lookingCounter = 0;
+	 boolean lookingTrig = false;
 
 
 	@Override
@@ -69,6 +74,7 @@ public class LimelightTrackingTest extends LinearOpMode {
 		double ty;
 		double ta;
 		if (result != null && result.isValid()) {
+			lookingTrig = false;
 			tx = result.getTx(); // How far left or right the target is (degrees)
 			ty = result.getTy(); // How far up or down the target is (degrees)
 			ta = result.getTa(); // How big the target looks (0%-100% of the image)
@@ -100,10 +106,10 @@ public class LimelightTrackingTest extends LinearOpMode {
 				ledManager("Error", NectarIndicator);
 				ledManager("Null", PollenIndicator);
 				degree -= degreeOffset;
-				if (degree <= 0) {
-					degree = 0;
-				} else if (degree >= MaxDegree) {
+				if (degree <= -WrapInterval) {
 					degree = MaxDegree;
+				} else if (degree >= MaxDegree+WrapInterval) {
+					degree = 0;
 				}
 				servoInput = degree / MaxDegree;
 				limelightServo.setPosition(servoInput);
@@ -113,10 +119,10 @@ public class LimelightTrackingTest extends LinearOpMode {
 				ledManager("Error", PollenIndicator);
 				ledManager("Null", NectarIndicator);
 				degree += degreeOffset;
-				if (degree <= 0) {
-					degree = 0;
-				} else if (degree >= MaxDegree) {
+				if (degree <= -WrapInterval) {
 					degree = MaxDegree;
+				} else if (degree >= MaxDegree+WrapInterval) {
+					degree = 0;
 				}
 				servoInput = degree / MaxDegree;
 				limelightServo.setPosition(servoInput);
@@ -138,6 +144,38 @@ public class LimelightTrackingTest extends LinearOpMode {
 
 		} else {
 			telemetry.addData("Limelight", "No Targets");
+			if (lookingCounter <= 5) {
+				lookingCounter++;
+				lookingTrig = false;
+				sleep(sleepTime);
+
+			} else if (lookingCounter > 5 || lookingTrig) {
+				lookingTrig = true;
+				lookingCounter = 0;
+				ledManager("Blue", PollenIndicator);
+				ledManager("Blue", NectarIndicator);
+				if (lookingDirection) {
+
+					degree += SearchSpeed;
+					servoInput = degree / MaxDegree;
+					limelightServo.setPosition(servoInput);
+					sleep(sleepTime);
+					if (degree >= MaxDegree) {
+						lookingDirection = false;
+					}
+				} else if (!lookingDirection) {
+
+					degree -= SearchSpeed;
+					servoInput = degree / MaxDegree;
+					limelightServo.setPosition(servoInput);
+					sleep(sleepTime);
+					if (degree <= 0) {
+						lookingDirection = true;
+					}
+				}
+
+			}
+
 		}
 	}
 

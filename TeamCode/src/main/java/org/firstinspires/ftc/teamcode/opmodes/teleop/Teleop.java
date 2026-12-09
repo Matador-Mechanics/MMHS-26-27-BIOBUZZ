@@ -58,13 +58,13 @@ public class Teleop extends OpMode {
 		Logger.start();
 		resetRuntime();
 		fL = new MotorEx(hardwareMap, "frontLeft");
-		fL.motor.setDirection(DcMotorSimple.Direction.REVERSE);
+		fL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 		fR = new MotorEx(hardwareMap, "frontRight");
 		fR.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 		bL = new MotorEx(hardwareMap, "backLeft");
-		bL.motor.setDirection(DcMotorSimple.Direction.REVERSE);
+		bL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 		bR = new MotorEx(hardwareMap, "backRight");
-		bR.motor.setDirection(DcMotorSimple.Direction.REVERSE);
+		bR.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 
 		mecanumDrive = new MecanumDrive(fL, fR, bL, bR);
 

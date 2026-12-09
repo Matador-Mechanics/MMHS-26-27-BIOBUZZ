@@ -1,79 +1,89 @@
 package org.firstinspires.ftc.teamcode.opmodes.autos;
 
-import com.pedropathing.follower.Follower;
-import com.qualcomm.hardware.limelightvision.LLResultTypes;
-import com.qualcomm.hardware.limelightvision.Limelight3A;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.skeletonarmy.marrow.zones.Point;
-import com.skeletonarmy.marrow.zones.PolygonZone;
-import com.skeletonarmy.marrow.zones.Zone;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
+import com.seattlesolvers.solverslib.gamepad.GamepadEx;
+import com.seattlesolvers.solverslib.hardware.motors.Motor;
+import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
-import org.firstinspires.ftc.teamcode.globals.constants.Alliance;
-import org.firstinspires.ftc.teamcode.globals.constants.HiveSide;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.teamcode.globals.constants;
+import org.psilynx.psikit.core.Logger;
+import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
-import java.util.List;
-
-//import org.firstinspires.ftc.teamcode.CommandBase.Robot;
-
-@Disabled
-@Autonomous(name = "Auto", group = "Auto")
 public class Auto extends LinearOpMode {
-	Follower follower = Constants.create(hardwareMap);
-	Zone robotZone = new PolygonZone(16, 18);
-	Zone redHiveRedSide = new PolygonZone(
-			new Point(1, 1),
-			new Point(2, 2),
-			new Point(1, 2),
-			new Point(2, 1));
-	Zone redHiveBlueSide = new PolygonZone(
-			new Point(1, 1),
-			new Point(2, 2),
-			new Point(1, 2),
-			new Point(2, 1));
-	Alliance alliance = Alliance.RED;
-	HiveSide hiveSide = HiveSide.RED;
-	int i = 0;
-
+	MotorEx fL, fR, bL, bR, IntakeMotor, PollenMotor, NectarMotor;
+	MecanumDrive mecanumDrive;
+	Servo PollenDoor, NectarDoor;
+	CRServo NectarIndicator, PollenIndicator;
+	GamepadEx GP1, GP1Old, GP2, GP2Old;
+	VoltageSensor voltageSensor;
+	GoBildaPinpointDriver pinpoint;
 
 	@Override
 	public void runOpMode() throws InterruptedException {
-		//Robot.init();
-		follower.pose();
+		telemetry.addData("State:", "Initializing");
+		telemetry.update();
+		Logger.start();
+		resetRuntime();
+		fL = new MotorEx(hardwareMap, "frontLeft");
+		fL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
+		fR = new MotorEx(hardwareMap, "frontRight");
+		fR.motor.setDirection(DcMotorSimple.Direction.FORWARD);
+		bL = new MotorEx(hardwareMap, "backLeft");
+		bL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
+		bR = new MotorEx(hardwareMap, "backRight");
+		bR.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 
-		Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
-		limelight.setPollRateHz(30);
-		limelight.start();
+		mecanumDrive = new MecanumDrive(fL, fR, bL, bR);
 
-		while (!isStarted()) {
-			List<LLResultTypes.FiducialResult> tags = limelight.getLatestResult().getFiducialResults();
-//			for (i = 0, i > tags.size(), i++) {
-//				LLResultTypes.FiducialResult tag = tags.get(i);
-//				if (tag.getFiducialId() == 6 /* arbitrary for now */){
-//					hiveSide = HiveSide.RED;
-//				}
-//			}
-		}
+		IntakeMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("intakeMotor"));
+		IntakeMotor.setRunMode(Motor.RunMode.RawPower);
+		IntakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+		IntakeMotor.setInverted(false);
+
+		PollenMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("pollenMotor"));
+		PollenMotor.setRunMode(Motor.RunMode.VelocityControl);
+		PollenMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+		PollenMotor.setInverted(true);
+
+		NectarMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("nectarMotor"));
+		NectarMotor.setRunMode(Motor.RunMode.VelocityControl);
+		NectarMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+		NectarMotor.setInverted(false);
+
+		PollenDoor =  hardwareMap.get(Servo.class, constants.hardwareStrings.get("pollenDoor"));
+
+		NectarDoor = hardwareMap.get(Servo.class, constants.hardwareStrings.get("nectarDoor"));
+
+		voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
+
+		PollenIndicator = hardwareMap.get(CRServo.class, "rightSignalLight");
+
+		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
+
+		pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+		pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+		pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+		pinpoint.setOffsets(1.5, -.5, DistanceUnit.INCH);
+		pinpoint.initialize();
+		//TODO: FIX PINPOINT
+
+		GP1 = new GamepadEx(gamepad1);
+		GP2 = new GamepadEx(gamepad2);
+
+		telemetry.addData("State:", "Ready");
+		telemetry.update();
+
 		waitForStart();
-	}
 
-	public boolean inZone() {
-		if (alliance == Alliance.RED) {
-			if (hiveSide == HiveSide.RED) {
-				return robotZone.isFullyInside(redHiveRedSide);
-			} else {
-				return robotZone.isFullyInside(redHiveBlueSide);
-			}
-		} else if (alliance == Alliance.BLUE) {
-			if (hiveSide == HiveSide.RED) {
-				return robotZone.isFullyInside(redHiveRedSide);
-			} else {
-				return robotZone.isFullyInside(redHiveBlueSide);
-			}
-		} else {
-			return false;
+		while(opModeIsActive()) {
+			
 		}
 	}
 }
