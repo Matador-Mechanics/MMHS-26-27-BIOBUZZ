@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.autos;
 
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -11,11 +12,16 @@ import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
 import org.psilynx.psikit.core.Logger;
+import org.psilynx.psikit.core.wpi.math.Pose2d;
+import org.psilynx.psikit.core.wpi.math.Rotation2d;
 import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
+@Autonomous
+@PsiKitNoAutoLog
 public class Auto extends LinearOpMode {
 	MotorEx fL, fR, bL, bR, IntakeMotor, PollenMotor, NectarMotor;
 	MecanumDrive mecanumDrive;
@@ -83,7 +89,11 @@ public class Auto extends LinearOpMode {
 		waitForStart();
 
 		while(opModeIsActive()) {
-			
+			pinpoint.update();
+			log();
 		}
+	}
+	private void log() {
+		Logger.recordOutput("Pose", new Pose2d(pinpoint.getPosX(DistanceUnit.INCH), pinpoint.getPosY(DistanceUnit.INCH), new Rotation2d(pinpoint.getHeading(AngleUnit.DEGREES))));
 	}
 }
