@@ -32,7 +32,7 @@ public class Teleop extends OpMode {
 
 	MotorEx fL, fR, bL, bR, IntakeMotor, PollenMotor, NectarMotor;
 	MecanumDrive mecanumDrive;
-	Servo PollenDoor, NectarDoor;
+	Servo PollenDoor, NectarDoor, RampServo;
 	CRServo NectarIndicator, PollenIndicator;
 	GamepadEx GP1, GP1Old, GP2, GP2Old;
 	VoltageSensor voltageSensor;
@@ -50,6 +50,8 @@ public class Teleop extends OpMode {
 	boolean pollenDoorTrig = false;
 	boolean nectarDoorTrig = false;
 	boolean pollenButtonTrig = false;
+	boolean ramptrig = false;
+	boolean driverSet = false;
 	Timing.Rate ledRefresh = new Timing().new Rate(500);
 	private constants.Driver driver = null;
 
@@ -95,6 +97,8 @@ public class Teleop extends OpMode {
 
 		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
 
+		RampServo  = hardwareMap.get(Servo.class, "pollenRampRight");
+
 		pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 		pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
 		pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
@@ -111,6 +115,7 @@ public class Teleop extends OpMode {
 
 	@Override
 	public void init_loop() {
+		RampServo.setPosition(0);
 		logger();
 	}
 
@@ -155,6 +160,13 @@ public class Teleop extends OpMode {
 		}
 		if (ledRefresh.atTime()) {
 
+		}
+
+		if (GP1.getButton(GamepadKeys.Button.DPAD_DOWN)) {
+			RampServo.setPosition(1);
+
+		} else if (GP1.getButton(GamepadKeys.Button.DPAD_UP)){
+			RampServo.setPosition(.2);
 		}
 
 		if (GP1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER) > 0.1) {
@@ -210,11 +222,12 @@ public class Teleop extends OpMode {
 		double lX = deadZone(GP1.getLeftX());
 		double lY = deadZone(GP1.getLeftY());
 
-		if (driver == null) {
+		if (driverSet == false) {
 			driver = (constants.Driver) blackboard.get("Driver");
+			driverSet = true;
 		}
 
-		if (driver == constants.Driver.J || driver == constants.Driver.UNKNOWN) {
+		if (driver == constants.Driver.J || driver == constants.Driver.UNKNOWN || driver == null) {
 			mecanumDrive.driveRobotCentric(rX, -rY, lX, false);
 		} else if (driver == constants.Driver.F || driver == constants.Driver.P || driver == constants.Driver.K) {
 			mecanumDrive.driveRobotCentric(lX, lY, rX, false);
@@ -386,7 +399,7 @@ public class Teleop extends OpMode {
 		//gets the vertical distance from the target to the observer
 		double d = x * Math.cos(theta.getRadians());
 		//finds the angle needed for a pivot to face the same point as the observer
-		Rotation2d thetaP = new Rotation2d(90 - Math.tan((d - offset.getY()) / (l - offset.getX())));
+		Rotation2d thetaP = new Rotation2d(90 - Math.atan((d - offset.getY()) / (l - offset.getX())));
 
 		return thetaP;
 	}

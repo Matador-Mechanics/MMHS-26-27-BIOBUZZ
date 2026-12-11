@@ -166,13 +166,14 @@ public class LimelightTrackingTest extends LinearOpMode {
 				ledManager("Good", NectarIndicator);
 				telemetry.addData("done", 0);
 			}
+
 			PollenHood.setPosition(
 					Teleop.launcherAline(
-									new Rotation2d(tx),
+									new Rotation2d(degree),
 									45,//MathUtils.round(distanceFromLimelightToGoalInches, 0),
 									constants.POLLENHOODOFFSET)
 							.getDegrees()
-							* constants.POLLENHOODRATIO / 300);
+							/ constants.POLLENHOODRATIO / 300);
 
 		} else {
 			telemetry.addData("Limelight", "No Targets");

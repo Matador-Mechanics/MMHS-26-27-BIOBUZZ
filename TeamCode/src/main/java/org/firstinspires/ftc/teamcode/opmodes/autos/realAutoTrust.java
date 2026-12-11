@@ -1,0 +1,258 @@
+package org.firstinspires.ftc.teamcode.opmodes.autos;
+
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.seattlesolvers.solverslib.controller.PIDFController;
+import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
+import com.seattlesolvers.solverslib.gamepad.GamepadEx;
+import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
+import com.seattlesolvers.solverslib.hardware.motors.Motor;
+import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
+import org.firstinspires.ftc.teamcode.globals.constants;
+import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
+
+@Autonomous
+@PsiKitNoAutoLog
+public class realAutoTrust extends LinearOpMode {
+	MotorEx fL, fR, bL, bR;
+	Servo RampServo, PollenDoor, PollenHood, NectarDoor, NectarHood;
+	MotorEx IntakeMotor, PollenMotor, NectarMotor;
+	CRServo NectarIndicator, PollenIndicator;
+	GamepadEx GP1, GP1Old, GP2, GP2Old;
+	VoltageSensor voltageSensor;
+	private GoBildaPinpointDriver pinpoint;
+	double Fpower = 0.5;
+	double FMinPower = .3;
+	double TPower = 0.6;
+	double TMinPower = .3;
+	double Correction = 1.5;
+	//double Initalx;
+	//double InitalDeg;
+	double buffer = 10;
+	double angle = 90;
+	final long pollenDownTime = 200;
+	long PollenWaitTime = 1500;
+	double pollenRPM = 2000;
+	double nectarRPM = 0;//4250;
+
+	@Override
+	public void runOpMode() throws InterruptedException {
+		fL = new MotorEx(hardwareMap, "frontLeft");
+		fL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
+		fR = new MotorEx(hardwareMap, "frontRight");
+		fR.motor.setDirection(DcMotorSimple.Direction.REVERSE);
+		bL = new MotorEx(hardwareMap, "backLeft");
+		bL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
+		bR = new MotorEx(hardwareMap, "backRight");
+		bR.motor.setDirection(DcMotorSimple.Direction.REVERSE);
+
+		RampServo = hardwareMap.get(Servo.class, "pollenRampRight");
+		RampServo.setPosition(.2);
+		IntakeMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("intakeMotor"));
+		IntakeMotor.setRunMode(Motor.RunMode.RawPower);
+		IntakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+		IntakeMotor.setInverted(false);
+
+		PollenMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("pollenMotor"));
+		PollenMotor.setRunMode(Motor.RunMode.VelocityControl);
+		PollenMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+		PollenMotor.setInverted(true);
+
+		NectarMotor = new MotorEx(hardwareMap, constants.hardwareStrings.get("nectarMotor"));
+		NectarMotor.setRunMode(Motor.RunMode.VelocityControl);
+		NectarMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+		NectarMotor.setInverted(false);
+
+		PollenDoor = hardwareMap.get(Servo.class, constants.hardwareStrings.get("pollenDoor"));
+
+		NectarDoor = hardwareMap.get(Servo.class, constants.hardwareStrings.get("nectarDoor"));
+
+		voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
+
+		PollenHood = hardwareMap.get(Servo.class, "pollenHood");
+
+		NectarHood = hardwareMap.get(Servo.class, "nectarHood");
+		PollenDoor = hardwareMap.get(Servo.class, constants.hardwareStrings.get("pollenDoor"));
+
+
+		pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+		pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+		pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+		pinpoint.setOffsets(-1.0310976552585411, 0.2351593235281481, DistanceUnit.INCH);
+		pinpoint.initialize();
+		pinpoint.recalibrateIMU();
+		pinpoint.setPosition(new Pose2D(DistanceUnit.INCH, 0, 0, AngleUnit.DEGREES, 0));
+
+		PollenDoor.setPosition(.5);
+
+		while(opModeInInit()){
+
+
+		}
+		PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
+
+		sleep (4000);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+		sleep(PollenWaitTime);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+		sleep(PollenWaitTime);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+		sleep(PollenWaitTime);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+
+		PollenMotor.stopMotor();
+		sleep(200);
+
+		backward(6, Fpower, FMinPower, buffer, Correction);
+		sleep(300);
+		TurnRight(80, TPower, TMinPower, 20, Correction);
+		sleep(300);
+		forward(6, Fpower, FMinPower, buffer, Correction);
+		sleep(300);
+		TurnRight(80, TPower, TMinPower, 20, Correction);
+		sleep(300);
+		backward(6, Fpower, FMinPower, buffer, Correction);
+
+
+
+
+	}
+	public double ticksToVelocity(double RPM, double gearRatio) {
+		return RPM * 28 / 60 * gearRatio;
+	}
+
+	public void forward(double Distance, double LocalPower, double LocalMinPower, double buffer, double correction) {
+		double Initalx;
+		pinpoint.update();
+		Initalx = pinpoint.getPosX(DistanceUnit.INCH);
+		double power = 0;
+		double error = 0;
+		while (pinpoint.getPosX(DistanceUnit.INCH) - Initalx <= Distance - buffer) {
+			pinpoint.update();
+			fL.motor.setPower(LocalPower);
+			fR.motor.setPower(LocalPower);
+			bL.motor.setPower(LocalPower);
+			bR.motor.setPower(LocalPower);
+			telemetry.addData("xPos", pinpoint.getPosX(DistanceUnit.INCH));
+			telemetry.addData("xDist", pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
+			telemetry.update();
+		}
+//
+//		while (pinpoint.getPosX(DistanceUnit.INCH) - Initalx <= Distance) {
+//			error = Distance - (pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
+//			power = LocalPower - correction * ((LocalPower - LocalMinPower) / buffer) * (buffer - error);
+//			PIDFController forwardPIDF = new PIDFController(new PIDFCoefficients(1, 1, 1, 1));
+//			forwardPIDF.calculate(pinpoint.getPosX(DistanceUnit.INCH), 12);
+//			fL.motor.setPower(power);
+//			fR.motor.setPower(power);
+//			bL.motor.setPower(power);
+//			bR.motor.setPower(power);
+//			pinpoint.update();
+//		}
+		fL.motor.setPower(0);
+		fR.motor.setPower(0);
+		bL.motor.setPower(0);
+		bR.motor.setPower(0);
+
+
+	}
+
+	public void backward(double Distance, double LocalPower, double LocalMinPower, double buffer, double correction) {
+		double Initalx;
+		pinpoint.update();
+		Initalx = pinpoint.getPosX(DistanceUnit.INCH);
+		double power = 0;
+		double error = 0;
+		while (-(pinpoint.getPosX(DistanceUnit.INCH) - Initalx) <= Distance - buffer) {
+			pinpoint.update();
+			fL.motor.setPower(-LocalPower);
+			fR.motor.setPower(-LocalPower);
+			bL.motor.setPower(-LocalPower);
+			bR.motor.setPower(-LocalPower);
+			telemetry.addData("xPos", pinpoint.getPosX(DistanceUnit.INCH));
+			telemetry.addData("xDist", pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
+			telemetry.update();
+		}
+		/*
+
+		while (-(pinpoint.getPosX(DistanceUnit.INCH) - Initalx) <= Distance) {
+			error = Distance + (pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
+			power = LocalPower - correction * ((LocalPower - LocalMinPower) / buffer) * (buffer - error);
+			PIDFController forwardPIDF = new PIDFController(new PIDFCoefficients(1, 1, 1, 1));
+			forwardPIDF.calculate(pinpoint.getPosX(DistanceUnit.INCH), 12);
+			fL.motor.setPower(-power);
+			fR.motor.setPower(-power);
+			bL.motor.setPower(-power);
+			bR.motor.setPower(-power);
+			pinpoint.update();
+		}
+
+		 */
+		fL.motor.setPower(0);
+		fR.motor.setPower(0);
+		bL.motor.setPower(0);
+		bR.motor.setPower(0);
+
+
+
+
+	}
+
+	public void TurnRight(double Angle, double LocalPower, double LocalMinPower, double buffer, double correction) {
+		double InitalDeg;
+		pinpoint.update();
+		InitalDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+		double power = 0;
+		double error = 0;
+		while (-(pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg) <= Angle - buffer) {
+			pinpoint.update();
+			fL.motor.setPower(LocalPower);
+			fR.motor.setPower(-LocalPower);
+			bL.motor.setPower(LocalPower);
+			bR.motor.setPower(-LocalPower);
+			telemetry.addData("xHeading", pinpoint.getHeading(AngleUnit.DEGREES));
+			telemetry.addData("xDegree", -(pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg));
+			telemetry.update();
+		}
+
+//		while (-(pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg) <= Angle) {
+//			error = Angle + (pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg);
+//			power = LocalPower - correction * ((LocalPower - LocalMinPower) / buffer) * (buffer - error);
+//			PIDFController forwardPIDF = new PIDFController(new PIDFCoefficients(1, 1, 1, 1));
+//			forwardPIDF.calculate(pinpoint.getPosX(DistanceUnit.INCH), 12);
+//			fL.motor.setPower(power);
+//			fR.motor.setPower(-power);
+//			bL.motor.setPower(power);
+//			bR.motor.setPower(-power);
+//			pinpoint.update();
+//		}
+		fL.motor.setPower(0);
+		fR.motor.setPower(0);
+		bL.motor.setPower(0);
+		bR.motor.setPower(0);
+
+
+	}
+}
