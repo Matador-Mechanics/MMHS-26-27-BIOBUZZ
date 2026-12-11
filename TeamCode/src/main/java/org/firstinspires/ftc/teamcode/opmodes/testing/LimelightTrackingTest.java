@@ -1,14 +1,19 @@
 package org.firstinspires.ftc.teamcode.opmodes.testing;
 
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.seattlesolvers.solverslib.geometry.Rotation2d;
+import com.seattlesolvers.solverslib.util.MathUtils;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
+import org.firstinspires.ftc.teamcode.opmodes.teleop.Teleop;
 import org.psilynx.psikit.core.Logger;
 import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 
@@ -17,9 +22,9 @@ import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 public class LimelightTrackingTest extends LinearOpMode {
 
 	Limelight3A limelight;
-	private Servo limelightServo;
+	private Servo limelightServo, PollenHood, NectarHood;
 	CRServo NectarIndicator, PollenIndicator;
-
+	GoBildaPinpointDriver pinpoint;
 	final long sleepTime = 5;
 	double power = .35;
 
@@ -31,13 +36,14 @@ public class LimelightTrackingTest extends LinearOpMode {
 	double taMin = 2.07;
 	double MaxDegree = 300; //300 max for our GoBilda servos, 270 for rev
 	double degree = MaxDegree / 2;
-	double multiplier = 0.021/3;  //.1 for linear
+	double multiplier = 0.021 / 3;  //.1 for linear
 	double SearchSpeed = 3;
 	double servoInput = degree / MaxDegree;
 	boolean lookingDirection;
 	int WrapInterval = 10;
 	int lookingCounter = 0;
-	 boolean lookingTrig = false;
+	boolean lookingTrig = false;
+	boolean pinpointExp = false;
 
 
 	@Override
@@ -46,19 +52,23 @@ public class LimelightTrackingTest extends LinearOpMode {
 
 		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
 
+		PollenHood = hardwareMap.get(Servo.class, "pollenHood");
+
+		NectarHood = hardwareMap.get(Servo.class, "nectarHood");
+
 		limelight = hardwareMap.get(Limelight3A.class, "limelight");
-		limelight.setPollRateHz(100); // This sets how often we ask Limelight for data (100 times per second)
+		limelight.setPollRateHz(40); // This sets how often we ask Limelight for data (40 times per second)
 		limelight.start(); // This tells Limelight to start looking!
 		limelightServo = hardwareMap.get(Servo.class, "limelightServo");
 
-		limelight.pipelineSwitch(0);
+		limelight.pipelineSwitch(0); // red pipeline this year
 
 		waitForStart();
 
 		while (opModeIsActive()) {
-			if (gamepad1.dpadDownWasPressed()){
+			if (gamepad1.dpadDownWasPressed()) {
 				multiplier -= 0.005;
-			} else if (gamepad1.dpadUpWasPressed()){
+			} else if (gamepad1.dpadUpWasPressed()) {
 				multiplier += 0.005;
 			}
 			localize();
@@ -79,16 +89,31 @@ public class LimelightTrackingTest extends LinearOpMode {
 			ty = result.getTy(); // How far up or down the target is (degrees)
 			ta = result.getTa(); // How big the target looks (0%-100% of the image)
 
+			double targetOffsetAngle_Vertical = ty;
+			double limelightMountAngleDegrees = 45; // how many degrees back is your limelight rotated from perfectly vertical?
+			double limelightLensHeightInches = 14.625;  // distance from the center of the Limelight lens to the floor
+			double goalHeightInches = 50; // distance from the target to the floor
+
+			double angleToGoalDegrees = limelightMountAngleDegrees + targetOffsetAngle_Vertical; //calculate distance
+
+
+			double distanceFromLimelightToGoalInches = (goalHeightInches - limelightLensHeightInches) / Math.tan(Math.toRadians(angleToGoalDegrees));
+
 			telemetry.addData("Target X", tx);
 			telemetry.addData("Target Y", ty);
 			telemetry.addData("Target Area", ta);
 			telemetry.addData("Estimated angle (degree)", degree);
+			telemetry.addData("distance away", distanceFromLimelightToGoalInches);
+			telemetry.addData("distance rounded", MathUtils.round(distanceFromLimelightToGoalInches, 0));
 			Logger.recordOutput("Target X", tx);
 			Logger.recordOutput("Target Y", ty);
 			Logger.recordOutput("Target Area", ta);
 			Logger.recordOutput("Estimated angle (degree)", degree);
 
-			
+
+
+
+
 //			degree += tx;
 //			if (degree / 300 > 1) {
 //				servoInput = degree % maxDegree;
@@ -108,7 +133,7 @@ public class LimelightTrackingTest extends LinearOpMode {
 				degree -= degreeOffset;
 				if (degree <= -WrapInterval) {
 					degree = MaxDegree;
-				} else if (degree >= MaxDegree+WrapInterval) {
+				} else if (degree >= MaxDegree + WrapInterval) {
 					degree = 0;
 				}
 				servoInput = degree / MaxDegree;
@@ -121,7 +146,7 @@ public class LimelightTrackingTest extends LinearOpMode {
 				degree += degreeOffset;
 				if (degree <= -WrapInterval) {
 					degree = MaxDegree;
-				} else if (degree >= MaxDegree+WrapInterval) {
+				} else if (degree >= MaxDegree + WrapInterval) {
 					degree = 0;
 				}
 				servoInput = degree / MaxDegree;
@@ -141,14 +166,20 @@ public class LimelightTrackingTest extends LinearOpMode {
 				ledManager("Good", NectarIndicator);
 				telemetry.addData("done", 0);
 			}
+			PollenHood.setPosition(
+					Teleop.launcherAline(
+									new Rotation2d(tx),
+									45,//MathUtils.round(distanceFromLimelightToGoalInches, 0),
+									constants.POLLENHOODOFFSET)
+							.getDegrees()
+							* constants.POLLENHOODRATIO / 300);
 
 		} else {
 			telemetry.addData("Limelight", "No Targets");
-			if (lookingCounter <= 5) {
+			if (lookingCounter <= 5 && !pinpointExp) {
 				lookingCounter++;
 				lookingTrig = false;
 				sleep(sleepTime);
-
 			} else if (lookingCounter > 5 || lookingTrig) {
 				lookingTrig = true;
 				lookingCounter = 0;
@@ -174,6 +205,8 @@ public class LimelightTrackingTest extends LinearOpMode {
 					}
 				}
 
+			} else if (pinpointExp) {
+				limelightServo.setPosition(180 - (pinpoint.getHeading(AngleUnit.DEGREES)) / MaxDegree);
 			}
 
 		}
@@ -194,7 +227,7 @@ public class LimelightTrackingTest extends LinearOpMode {
 //		// TODO: Replace with the actual code.
 //	}
 
-	private void ledManager(String type, CRServo light){
+	private void ledManager(String type, CRServo light) {
 		switch (type) {
 			case "Clear":
 				light.setPower(.5); //White

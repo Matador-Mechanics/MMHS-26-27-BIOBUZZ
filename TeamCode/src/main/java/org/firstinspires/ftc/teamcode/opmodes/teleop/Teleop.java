@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
+import androidx.annotation.NonNull;
+
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -11,20 +13,19 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
+import com.seattlesolvers.solverslib.geometry.Pose2d;
+import com.seattlesolvers.solverslib.geometry.Rotation2d;
+import com.seattlesolvers.solverslib.geometry.Translation2d;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import com.seattlesolvers.solverslib.util.Timing;
-import com.seattlesolvers.solverslib.util.Timing.*;
 
-import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
 import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
+import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
-import java.util.concurrent.TimeUnit;
-
-@PsiKitAutoLog(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
+@PsiKitNoAutoLog//(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 //@Disabled
 @TeleOp(name = "TeleOp", group = "TeleOp")
 public class Teleop extends OpMode {
@@ -38,7 +39,7 @@ public class Teleop extends OpMode {
 	ElapsedTime PollenClock = new ElapsedTime();
 	ElapsedTime NectarClock = new ElapsedTime();
 
-	//GoBildaPinpointDriver pinpoint;
+	private GoBildaPinpointDriver pinpoint;
 	//TODO: FIX PINPOINT
 	final double deadZone = 0.325;
 	final double nectarDownTime = 0.08;
@@ -50,6 +51,7 @@ public class Teleop extends OpMode {
 	boolean nectarDoorTrig = false;
 	boolean pollenButtonTrig = false;
 	Timing.Rate ledRefresh = new Timing().new Rate(500);
+	private constants.Driver driver = null;
 
 	@Override
 	public void init() {
@@ -83,7 +85,7 @@ public class Teleop extends OpMode {
 		NectarMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
 		NectarMotor.setInverted(false);
 
-		PollenDoor =  hardwareMap.get(Servo.class, constants.hardwareStrings.get("pollenDoor"));
+		PollenDoor = hardwareMap.get(Servo.class, constants.hardwareStrings.get("pollenDoor"));
 
 		NectarDoor = hardwareMap.get(Servo.class, constants.hardwareStrings.get("nectarDoor"));
 
@@ -93,11 +95,11 @@ public class Teleop extends OpMode {
 
 		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
 
-		//pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
-		//pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-		//pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
-		//pinpoint.setOffsets(1.5, -.5, DistanceUnit.INCH);
-		//pinpoint.initialize();
+		pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
+		pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+		pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+		pinpoint.setOffsets(1.5, -.5, DistanceUnit.INCH);
+		pinpoint.initialize();
 		//TODO: FIX PINPOINT
 
 		GP1 = new GamepadEx(gamepad1);
@@ -162,8 +164,8 @@ public class Teleop extends OpMode {
 			PollenMotor.stopMotor();
 			NectarMotor.stopMotor();
 		}
-		if (PollenMotor.getVelocity() > (pollenRPM * 28 /60) * .5) {
-			if (PollenMotor.getVelocity() > (pollenRPM * 28 /60) * .9) {
+		if (PollenMotor.getVelocity() > (pollenRPM * 28 / 60) * .5) {
+			if (PollenMotor.getVelocity() > (pollenRPM * 28 / 60) * .9) {
 				ledManager("Good", PollenIndicator);
 			} else {
 				ledManager("Warn", PollenIndicator);
@@ -171,8 +173,8 @@ public class Teleop extends OpMode {
 		} else {
 			ledManager("Error", PollenIndicator);
 		}
-		if (NectarMotor.getVelocity() > (nectarRPM * 28 /60) * .5) {
-			if (NectarMotor.getVelocity() > (nectarRPM * 28 /60) * .9) {
+		if (NectarMotor.getVelocity() > (nectarRPM * 28 / 60) * .5) {
+			if (NectarMotor.getVelocity() > (nectarRPM * 28 / 60) * .9) {
 				ledManager("Good", NectarIndicator);
 			} else {
 				ledManager("Warn", NectarIndicator);
@@ -203,19 +205,31 @@ public class Teleop extends OpMode {
 //				mecanumDrive.stop();
 //			}
 //		} else {
-			double rX = deadZone(GP1.getRightX());
-			double rY = deadZone(GP1.getRightY());
-			double lX = deadZone(GP1.getLeftX());
+		double rX = deadZone(GP1.getRightX());
+		double rY = deadZone(GP1.getRightY());
+		double lX = deadZone(GP1.getLeftX());
+		double lY = deadZone(GP1.getLeftY());
+
+		if (driver == null) {
+			driver = (constants.Driver) blackboard.get("Driver");
+		}
+
+		if (driver == constants.Driver.J || driver == constants.Driver.UNKNOWN) {
 			mecanumDrive.driveRobotCentric(rX, -rY, lX, false);
+		} else if (driver == constants.Driver.F || driver == constants.Driver.P || driver == constants.Driver.K) {
+			mecanumDrive.driveRobotCentric(lX, lY, rX, false);
+		}
 //		}
 	}
+
+	//TODO: make it worky
 
 	public double ticksToVelocity(double RPM, double gearRatio) {
 		return RPM * 28 / 60 * gearRatio;
 	}
 
 	public double deadZone(double input) {
-		if (Math.abs(input) <= deadZone){
+		if (Math.abs(input) <= deadZone) {
 			return 0;
 		} else {
 			return input;
@@ -223,17 +237,17 @@ public class Teleop extends OpMode {
 	}
 
 	public void logger() {
-		Logger.recordOutput("Time", getRuntime());
-		Logger.recordOutput("Voltage", voltageSensor.getVoltage());
-		Logger.recordOutput("Intake RPM", IntakeMotor.getVelocity() / (28 * 5) * 60);
-		Logger.recordOutput("Pollen RPM", PollenMotor.getVelocity() / 28 * 60);
-		Logger.recordOutput("Desired Pollen RPM", pollenRPM);
-		Logger.recordOutput("Nectar RPM", NectarMotor.getVelocity() / 28 * 60);
-		Logger.recordOutput("Front Left Current", fL.getCurrent(CurrentUnit.AMPS));
-		Logger.recordOutput("Front Right Current", fR.getCurrent(CurrentUnit.AMPS));
-		Logger.recordOutput("Back Left Current", bL.getCurrent(CurrentUnit.AMPS));
-		Logger.recordOutput("Back Right Current", bR.getCurrent(CurrentUnit.AMPS));
-		//Logger.recordOutput("Pose", pinpoint.getPosition().toString());
+//		Logger.recordOutput("Time", getRuntime());
+//		Logger.recordOutput("Voltage", voltageSensor.getVoltage());
+//		Logger.recordOutput("Intake RPM", IntakeMotor.getVelocity() / (28 * 5) * 60);
+//		Logger.recordOutput("Pollen RPM", PollenMotor.getVelocity() / 28 * 60);
+//		Logger.recordOutput("Desired Pollen RPM", pollenRPM);
+//		Logger.recordOutput("Nectar RPM", NectarMotor.getVelocity() / 28 * 60);
+//		Logger.recordOutput("Front Left Current", fL.getCurrent(CurrentUnit.AMPS));
+//		Logger.recordOutput("Front Right Current", fR.getCurrent(CurrentUnit.AMPS));
+//		Logger.recordOutput("Back Left Current", bL.getCurrent(CurrentUnit.AMPS));
+//		Logger.recordOutput("Back Right Current", bR.getCurrent(CurrentUnit.AMPS));
+//		Logger.recordOutput("Pose", new Pose2d(pinpoint.getPosX(DistanceUnit.INCH), pinpoint.getPosY(DistanceUnit.INCH), new Rotation2d(pinpoint.getHeading(AngleUnit.DEGREES))));
 		//TODO: FIX PINPOINT
 		telemetry.addData("nectarRPM", nectarRPM);
 		telemetry.addData("currentNectarRPM", NectarMotor.getVelocity());
@@ -241,7 +255,8 @@ public class Teleop extends OpMode {
 		telemetry.addData("currentPollenRPM", pollenRPM);
 		telemetry.update();
 	}
-	private void ledManager(String type, CRServo light){
+
+	private void ledManager(String type, CRServo light) {
 		switch (type) {
 			case "Clear":
 				light.setPower(.5); //White
@@ -288,63 +303,63 @@ public class Teleop extends OpMode {
 				break;
 		}
 	}
+
 	private void timePollenDoor() {
-		if (GP1.getButton(GamepadKeys.Button.DPAD_RIGHT) && pollenButtonTrig == false) {
+		if (GP1.getButton(GamepadKeys.Button.DPAD_RIGHT) && !pollenButtonTrig) {
 			PollenClock.reset();
 			telemetry.addData("Elapsed Time", PollenClock.seconds());
 			pollenButtonTrig = true;
 			pollenDoorTrig = true;
 		}
-		if (!GP1.getButton(GamepadKeys.Button.DPAD_RIGHT) && pollenButtonTrig == true) {
+		if (!GP1.getButton(GamepadKeys.Button.DPAD_RIGHT) && pollenButtonTrig) {
 			pollenButtonTrig = false;
 			pollenDoorTrig = false;
 			PollenDoor.setPosition(.5);
 		}
-		if (pollenDoorTrig == true) {
+		if (pollenDoorTrig) {
 			if (PollenClock.seconds() >= 0 && PollenClock.seconds() <= pollenDownTime) {
 				PollenDoor.setPosition(0);
 				telemetry.update();
-			} else if (PollenClock.seconds() >= pollenDownTime && PollenClock.seconds() <= pollenDownTime+PollenWaitTime) {
+			} else if (PollenClock.seconds() >= pollenDownTime && PollenClock.seconds() <= pollenDownTime + PollenWaitTime) {
 				PollenDoor.setPosition(.5);
 				telemetry.update();
 
-			}  else if (PollenClock.seconds() >= pollenDownTime+PollenWaitTime && PollenClock.seconds() <= 2*pollenDownTime+PollenWaitTime) { //door up and waiting bwteen launches (1-2)
+			} else if (PollenClock.seconds() >= pollenDownTime + PollenWaitTime && PollenClock.seconds() <= 2 * pollenDownTime + PollenWaitTime) { //door up and waiting bwteen launches (1-2)
 				PollenDoor.setPosition(0);
 				telemetry.update();
-			} else if (PollenClock.seconds() >= 2*pollenDownTime+PollenWaitTime && PollenClock.seconds() <= 2*pollenDownTime+2*PollenWaitTime) {
+			} else if (PollenClock.seconds() >= 2 * pollenDownTime + PollenWaitTime && PollenClock.seconds() <= 2 * pollenDownTime + 2 * PollenWaitTime) {
 				PollenDoor.setPosition(.5);
 				telemetry.update();
 
 			}
 			//door up and waiting bwteen launches (2-3)
-			else if (PollenClock.seconds() >= 2*pollenDownTime+2*PollenWaitTime && PollenClock.seconds() <= 3*pollenDownTime+2*PollenWaitTime) {
+			else if (PollenClock.seconds() >= 2 * pollenDownTime + 2 * PollenWaitTime && PollenClock.seconds() <= 3 * pollenDownTime + 2 * PollenWaitTime) {
 				PollenDoor.setPosition(0);
 				telemetry.update();
-			}
-			else if (PollenClock.seconds() >= 3*pollenDownTime+2*PollenWaitTime && PollenClock.seconds() <= 3*pollenDownTime+3*PollenWaitTime) {
+			} else if (PollenClock.seconds() >= 3 * pollenDownTime + 2 * PollenWaitTime && PollenClock.seconds() <= 3 * pollenDownTime + 3 * PollenWaitTime) {
 				PollenDoor.setPosition(.5);
 				telemetry.update();
 
 			}
 			//door up and waiting bwteen launches (3-4)
-			else if (PollenClock.seconds() >= 3*pollenDownTime+3*PollenWaitTime && PollenClock.seconds() <= 4*pollenDownTime+3*PollenWaitTime) {
+			else if (PollenClock.seconds() >= 3 * pollenDownTime + 3 * PollenWaitTime && PollenClock.seconds() <= 4 * pollenDownTime + 3 * PollenWaitTime) {
 				PollenDoor.setPosition(0);
 				telemetry.update();
-			}
-			else if (PollenClock.seconds() >= 4*pollenDownTime+3*PollenWaitTime && PollenClock.seconds() <= 4*pollenDownTime+4*PollenWaitTime) {
+			} else if (PollenClock.seconds() >= 4 * pollenDownTime + 3 * PollenWaitTime && PollenClock.seconds() <= 4 * pollenDownTime + 4 * PollenWaitTime) {
 				PollenDoor.setPosition(.5);
 				telemetry.update();
 				pollenDoorTrig = false;
 			}
 		}
 	}
+
 	private void timeNectarDoor() {
 		if (GP1.getButton(GamepadKeys.Button.DPAD_LEFT)) {
 			NectarClock.reset();
 			telemetry.addData("Elapsed Time", NectarClock.seconds());
 			nectarDoorTrig = true;
 		}
-		if (nectarDoorTrig == true) {
+		if (nectarDoorTrig) {
 			if (NectarClock.seconds() >= 0 && NectarClock.seconds() <= nectarDownTime) {
 				NectarDoor.setPosition(1);
 				telemetry.update();
@@ -357,4 +372,22 @@ public class Teleop extends OpMode {
 		}
 	}
 
+	/**
+	 *
+	 * @param theta Angle of the observer to the target in degrees?
+	 * @param x Distance from observer to the target
+	 * @param offset Offset of the pivot
+	 * @return thetaAngle of pivot
+	 */
+
+	public static Rotation2d launcherAline(Rotation2d theta, double x, Translation2d offset) {
+		//gets the horizontal distance from the target to the observer
+		double l = x * Math.sin(theta.getRadians());
+		//gets the vertical distance from the target to the observer
+		double d = x * Math.cos(theta.getRadians());
+		//finds the angle needed for a pivot to face the same point as the observer
+		Rotation2d thetaP = new Rotation2d(90 - Math.tan((d - offset.getY()) / (l - offset.getX())));
+
+		return thetaP;
+	}
 }

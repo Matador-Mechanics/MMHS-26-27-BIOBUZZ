@@ -19,7 +19,7 @@ import java.util.List;
 //import org.firstinspires.ftc.teamcode.CommandBase.Robot;
 
 @Disabled
-@Autonomous(name = "Auto", group = "Auto")
+@Autonomous()
 public class OldAuto extends LinearOpMode {
 	Follower follower = Constants.create(hardwareMap);
 	Zone robotZone = new PolygonZone(16, 18);

@@ -5,8 +5,8 @@
             <RevRoboticsUltraplanetaryHDHexMotor name="nectarMotor" port="0" />
             <RevRoboticsUltraplanetaryHDHexMotor name="intakeMotor" port="1" />
             <RevRoboticsUltraplanetaryHDHexMotor name="pollenMotor" port="3" />
-            <ContinuousRotationServo name="pollenHood" port="0" />
-            <ContinuousRotationServo name="nectarHood" port="1" />
+            <Servo name="pollenHood" port="0" />
+            <Servo name="nectarHood" port="1" />
             <ContinuousRotationServo name="rightSignalLight" port="3" />
             <Servo name="pollenRampRight" port="4" />
             <Servo name="limelightServo" port="5" />

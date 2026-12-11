@@ -55,7 +55,7 @@ public class DriverConfig extends OpMode {
 				blackboard.put("Driver", Driver.P);
 				break;
 			default:
-				blackboard.put("Driver", Driver.UNKNOWN);
+				blackboard.put("Driver", Driver.J);
 				break;
 		}
 		telemetry.addData("Driver", blackboard.get("Driver"));

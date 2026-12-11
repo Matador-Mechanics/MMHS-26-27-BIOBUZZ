@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.globals;
 
+import com.seattlesolvers.solverslib.geometry.Pose2d;
+import com.seattlesolvers.solverslib.geometry.Translation2d;
+
 import java.util.Map;
 
 public class constants {
@@ -41,4 +44,9 @@ public class constants {
 	);
 
 	public static final double INTAKESPEED = 500; //RPM
+
+	public static final Translation2d NECTARHOODOFFSET = new Translation2d(-3.5,14.25);
+	public static final Translation2d POLLENHOODOFFSET = new Translation2d(3.5,13.5);
+	public static final double NECTARHOODRATIO = 58d / 19;
+	public static final double POLLENHOODRATIO = 48d / 19;
 }

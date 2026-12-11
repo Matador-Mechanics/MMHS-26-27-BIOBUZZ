@@ -18,25 +18,26 @@ import org.firstinspires.ftc.teamcode.globals.constants;
 import org.psilynx.psikit.core.Logger;
 import org.psilynx.psikit.core.wpi.math.Pose2d;
 import org.psilynx.psikit.core.wpi.math.Rotation2d;
+import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
-@Autonomous
-@PsiKitNoAutoLog
-public class Auto extends LinearOpMode {
+@Autonomous(name = "real")
+@PsiKitAutoLog
+public class auodfhsoughdaoufhadga extends LinearOpMode {
 	MotorEx fL, fR, bL, bR, IntakeMotor, PollenMotor, NectarMotor;
 	MecanumDrive mecanumDrive;
 	Servo PollenDoor, NectarDoor;
 	CRServo NectarIndicator, PollenIndicator;
 	GamepadEx GP1, GP1Old, GP2, GP2Old;
 	VoltageSensor voltageSensor;
-	GoBildaPinpointDriver pinpoint;
+	private GoBildaPinpointDriver pinpoint;
 
 	@Override
 	public void runOpMode() throws InterruptedException {
 		telemetry.addData("State:", "Initializing");
 		telemetry.update();
-		Logger.start();
 		resetRuntime();
+		Logger.start();
 		fL = new MotorEx(hardwareMap, "frontLeft");
 		fL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 		fR = new MotorEx(hardwareMap, "frontRight");
@@ -91,9 +92,13 @@ public class Auto extends LinearOpMode {
 		while(opModeIsActive()) {
 			pinpoint.update();
 			log();
+			Logger.recordOutput("velo", PollenMotor.getVelocity());
 		}
+		Logger.end();
 	}
 	private void log() {
 		Logger.recordOutput("Pose", new Pose2d(pinpoint.getPosX(DistanceUnit.INCH), pinpoint.getPosY(DistanceUnit.INCH), new Rotation2d(pinpoint.getHeading(AngleUnit.DEGREES))));
+		telemetry.addData("Pose", pinpoint.getPosX(DistanceUnit.INCH) + " " + pinpoint.getPosY(DistanceUnit.INCH) + " " + pinpoint.getHeading(AngleUnit.DEGREES));
+		telemetry.update();
 	}
 }
