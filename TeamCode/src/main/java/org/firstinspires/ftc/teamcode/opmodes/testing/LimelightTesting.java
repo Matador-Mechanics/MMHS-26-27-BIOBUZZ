@@ -1,7 +1,5 @@
 package org.firstinspires.ftc.teamcode.opmodes.testing;
 
-
-
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.hardware.limelightvision.LLResult;
@@ -9,13 +7,10 @@ import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
-import org.psilynx.psikit.core.Logger;
 
 import java.util.List;
 import java.util.Objects;
 
-@PsiKitAutoLog(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 @Autonomous(name = "LimelightTesting")
 public class LimelightTesting extends LinearOpMode {
 
@@ -92,9 +87,9 @@ public class LimelightTesting extends LinearOpMode {
 
 			telemetry.addData("Target X", tx);
 			telemetry.addData("Target Y", ty);
-			Logger.recordOutput("Target Y", ty);
+			//Logger.recordOutput("Target Y", ty);
 			telemetry.addData("Target Distance", distanceFromLimelightToGoalInches);
-			Logger.recordOutput("Target Distance", distanceFromLimelightToGoalInches);
+			//Logger.recordOutput("Target Distance", distanceFromLimelightToGoalInches);
 			telemetry.addData("Robot Pose x", txx.getPosition().x);
 			telemetry.addData("Robot Pose y", txx.getPosition().y);
 			telemetry.addData("Robot Pose x", txx.getPosition().x);

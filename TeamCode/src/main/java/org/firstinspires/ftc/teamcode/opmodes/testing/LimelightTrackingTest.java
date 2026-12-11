@@ -14,10 +14,7 @@ import com.seattlesolvers.solverslib.util.MathUtils;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
 import org.firstinspires.ftc.teamcode.opmodes.teleop.Teleop;
-import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 
-@PsiKitAutoLog(rlogPort = constants.rlogPort)
 @Autonomous(name = "LimelightTrackingTest")
 public class LimelightTrackingTest extends LinearOpMode {
 
@@ -105,10 +102,10 @@ public class LimelightTrackingTest extends LinearOpMode {
 			telemetry.addData("Estimated angle (degree)", degree);
 			telemetry.addData("distance away", distanceFromLimelightToGoalInches);
 			telemetry.addData("distance rounded", MathUtils.round(distanceFromLimelightToGoalInches, 0));
-			Logger.recordOutput("Target X", tx);
-			Logger.recordOutput("Target Y", ty);
-			Logger.recordOutput("Target Area", ta);
-			Logger.recordOutput("Estimated angle (degree)", degree);
+//			Logger.recordOutput("Target X", tx);
+//			Logger.recordOutput("Target Y", ty);
+//			Logger.recordOutput("Target Area", ta);
+//			Logger.recordOutput("Estimated angle (degree)", degree);
 
 
 

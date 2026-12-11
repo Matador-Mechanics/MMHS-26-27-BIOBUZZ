@@ -12,10 +12,8 @@ import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
-import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
 @Autonomous
-@PsiKitNoAutoLog
 public class AutoDrive extends OpMode {
 	MotorEx fL, fR, bL, bR;
 	Servo RampServo;

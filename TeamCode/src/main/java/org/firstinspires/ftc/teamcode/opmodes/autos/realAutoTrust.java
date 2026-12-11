@@ -1,28 +1,26 @@
 package org.firstinspires.ftc.teamcode.opmodes.autos;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
-import com.seattlesolvers.solverslib.controller.PIDFController;
-import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
-import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.teamcode.globals.constants;
-import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
 @Autonomous
-@PsiKitNoAutoLog
 public class realAutoTrust extends LinearOpMode {
 	MotorEx fL, fR, bL, bR;
 	Servo RampServo, PollenDoor, PollenHood, NectarDoor, NectarHood;
@@ -30,23 +28,32 @@ public class realAutoTrust extends LinearOpMode {
 	CRServo NectarIndicator, PollenIndicator;
 	GamepadEx GP1, GP1Old, GP2, GP2Old;
 	VoltageSensor voltageSensor;
-	private GoBildaPinpointDriver pinpoint;
+	GoBildaPinpointDriver pinpoint;
 	double Fpower = 0.5;
 	double FMinPower = .3;
-	double TPower = 0.6;
+	double TPower = 0.7;
 	double TMinPower = .3;
 	double Correction = 1.5;
-	//double Initalx;
-	//double InitalDeg;
 	double buffer = 10;
 	double angle = 90;
 	final long pollenDownTime = 200;
 	long PollenWaitTime = 1500;
 	double pollenRPM = 2000;
 	double nectarRPM = 0;//4250;
+	FtcDashboard dashboard;
+	Telemetry dashboardTelemetry;
+//	Limelight3A limelight;
 
 	@Override
 	public void runOpMode() throws InterruptedException {
+//		limelight = hardwareMap.get(Limelight3A.class, "limelight");
+//		limelight.setPollRateHz(100); // This sets how often we ask Limelight for data (100 times per second)
+//		limelight.start(); // This tells Limelight to start looking!
+//		limelight.pipelineSwitch(0);
+
+		dashboard = FtcDashboard.getInstance();
+		dashboardTelemetry = dashboard.getTelemetry();
+
 		fL = new MotorEx(hardwareMap, "frontLeft");
 		fL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 		fR = new MotorEx(hardwareMap, "frontRight");
@@ -95,61 +102,59 @@ public class realAutoTrust extends LinearOpMode {
 
 		PollenDoor.setPosition(.5);
 
-		while(opModeInInit()){
+		while (opModeInInit()) {
 
 
 		}
-		PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
+//		PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
+//
+//		sleep(4000);
+//
+//		PollenDoor.setPosition(0);
+//		sleep(pollenDownTime);
+//		PollenDoor.setPosition(.5);
+//		sleep(PollenWaitTime);
+//
+//		PollenDoor.setPosition(0);
+//		sleep(pollenDownTime);
+//		PollenDoor.setPosition(.5);
+//		sleep(PollenWaitTime);
+//
+//		PollenDoor.setPosition(0);
+//		sleep(pollenDownTime);
+//		PollenDoor.setPosition(.5);
+//		sleep(PollenWaitTime);
+//
+//		PollenDoor.setPosition(0);
+//		sleep(pollenDownTime);
+//		PollenDoor.setPosition(.5);
+//
+//		PollenMotor.stopMotor();
+//		sleep(200);
 
-		sleep (4000);
-
-		PollenDoor.setPosition(0);
-		sleep(pollenDownTime);
-		PollenDoor.setPosition(.5);
-		sleep(PollenWaitTime);
-
-		PollenDoor.setPosition(0);
-		sleep(pollenDownTime);
-		PollenDoor.setPosition(.5);
-		sleep(PollenWaitTime);
-
-		PollenDoor.setPosition(0);
-		sleep(pollenDownTime);
-		PollenDoor.setPosition(.5);
-		sleep(PollenWaitTime);
-
-		PollenDoor.setPosition(0);
-		sleep(pollenDownTime);
-		PollenDoor.setPosition(.5);
-
-		PollenMotor.stopMotor();
-		sleep(200);
-
-		backward(6, Fpower, FMinPower, buffer, Correction);
+		backward(6, 0.5, FMinPower, 2, Correction);
 		sleep(300);
-		TurnRight(80, TPower, TMinPower, 20, Correction);
+		TurnRight(90, TPower, TMinPower, 20, Correction);
 		sleep(300);
-		forward(6, Fpower, FMinPower, buffer, Correction);
+		forward(6, 0.5, FMinPower, 2, Correction);
 		sleep(300);
-		TurnRight(80, TPower, TMinPower, 20, Correction);
+		TurnRight(90, TPower, TMinPower, 20, Correction);
 		sleep(300);
-		backward(6, Fpower, FMinPower, buffer, Correction);
-
-
+		backward(6, 0.5, FMinPower, 2, Correction);
 
 
 	}
+
 	public double ticksToVelocity(double RPM, double gearRatio) {
 		return RPM * 28 / 60 * gearRatio;
 	}
 
 	public void forward(double Distance, double LocalPower, double LocalMinPower, double buffer, double correction) {
-		double Initalx;
 		pinpoint.update();
-		Initalx = pinpoint.getPosX(DistanceUnit.INCH);
+		double Initalx = pinpoint.getPosX(DistanceUnit.INCH);
 		double power = 0;
 		double error = 0;
-		while (pinpoint.getPosX(DistanceUnit.INCH) - Initalx <= Distance - buffer) {
+		while (pinpoint.getPosX(DistanceUnit.INCH) - Initalx <= Distance - buffer && opModeIsActive()) {
 			pinpoint.update();
 			fL.motor.setPower(LocalPower);
 			fR.motor.setPower(LocalPower);
@@ -158,34 +163,36 @@ public class realAutoTrust extends LinearOpMode {
 			telemetry.addData("xPos", pinpoint.getPosX(DistanceUnit.INCH));
 			telemetry.addData("xDist", pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
 			telemetry.update();
+			dashboardTelemetry.addData("xPos", pinpoint.getPosX(DistanceUnit.INCH));
+			dashboardTelemetry.addData("xDist", pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
+			dashboardTelemetry.addData("xerror", Distance + (pinpoint.getPosX(DistanceUnit.INCH)) - Initalx);
+			dashboardTelemetry.addData("fLCurrent", fL.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("fRCurrent", fR.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("rLCurrent", bL.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("rBCurrent", bR.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.update();
 		}
-//
+		fL.motor.setPower(0);
+		fR.motor.setPower(0);
+		bL.motor.setPower(0);
+		bR.motor.setPower(0);
 //		while (pinpoint.getPosX(DistanceUnit.INCH) - Initalx <= Distance) {
 //			error = Distance - (pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
 //			power = LocalPower - correction * ((LocalPower - LocalMinPower) / buffer) * (buffer - error);
-//			PIDFController forwardPIDF = new PIDFController(new PIDFCoefficients(1, 1, 1, 1));
-//			forwardPIDF.calculate(pinpoint.getPosX(DistanceUnit.INCH), 12);
 //			fL.motor.setPower(power);
 //			fR.motor.setPower(power);
 //			bL.motor.setPower(power);
 //			bR.motor.setPower(power);
 //			pinpoint.update();
 //		}
-		fL.motor.setPower(0);
-		fR.motor.setPower(0);
-		bL.motor.setPower(0);
-		bR.motor.setPower(0);
-
-
 	}
 
 	public void backward(double Distance, double LocalPower, double LocalMinPower, double buffer, double correction) {
-		double Initalx;
 		pinpoint.update();
-		Initalx = pinpoint.getPosX(DistanceUnit.INCH);
+		double Initalx = pinpoint.getPosX(DistanceUnit.INCH);
 		double power = 0;
 		double error = 0;
-		while (-(pinpoint.getPosX(DistanceUnit.INCH) - Initalx) <= Distance - buffer) {
+		while (-(pinpoint.getPosX(DistanceUnit.INCH) - Initalx) <= Distance - buffer && opModeIsActive()) {
 			pinpoint.update();
 			fL.motor.setPower(-LocalPower);
 			fR.motor.setPower(-LocalPower);
@@ -194,7 +201,19 @@ public class realAutoTrust extends LinearOpMode {
 			telemetry.addData("xPos", pinpoint.getPosX(DistanceUnit.INCH));
 			telemetry.addData("xDist", pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
 			telemetry.update();
+			dashboardTelemetry.addData("xPos", pinpoint.getPosX(DistanceUnit.INCH));
+			dashboardTelemetry.addData("xDist", pinpoint.getPosX(DistanceUnit.INCH) - Initalx);
+			dashboardTelemetry.addData("xerror", Distance + (pinpoint.getPosX(DistanceUnit.INCH)) - Initalx);
+			dashboardTelemetry.addData("fLCurrent", fL.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("fRCurrent", fR.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("rLCurrent", bL.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("rBCurrent", bR.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.update();
 		}
+		fL.motor.setPower(0);
+		fR.motor.setPower(0);
+		bL.motor.setPower(0);
+		bR.motor.setPower(0);
 		/*
 
 		while (-(pinpoint.getPosX(DistanceUnit.INCH) - Initalx) <= Distance) {
@@ -210,33 +229,36 @@ public class realAutoTrust extends LinearOpMode {
 		}
 
 		 */
-		fL.motor.setPower(0);
-		fR.motor.setPower(0);
-		bL.motor.setPower(0);
-		bR.motor.setPower(0);
-
-
-
-
 	}
 
 	public void TurnRight(double Angle, double LocalPower, double LocalMinPower, double buffer, double correction) {
-		double InitalDeg;
+		double InitialDeg;
 		pinpoint.update();
-		InitalDeg = pinpoint.getHeading(AngleUnit.DEGREES);
+		InitialDeg = pinpoint.getHeading(AngleUnit.DEGREES);
 		double power = 0;
 		double error = 0;
-		while (-(pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg) <= Angle - buffer) {
+		while (-(pinpoint.getHeading(AngleUnit.DEGREES) - InitialDeg) <= Angle - buffer && opModeIsActive()) {
 			pinpoint.update();
 			fL.motor.setPower(LocalPower);
 			fR.motor.setPower(-LocalPower);
 			bL.motor.setPower(LocalPower);
 			bR.motor.setPower(-LocalPower);
 			telemetry.addData("xHeading", pinpoint.getHeading(AngleUnit.DEGREES));
-			telemetry.addData("xDegree", -(pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg));
+			telemetry.addData("xDegree", -(pinpoint.getHeading(AngleUnit.DEGREES) - InitialDeg));
 			telemetry.update();
+			dashboardTelemetry.addData("xHeading", pinpoint.getHeading(AngleUnit.DEGREES));
+			dashboardTelemetry.addData("xDegree", -(pinpoint.getHeading(AngleUnit.DEGREES) - InitialDeg));
+			dashboardTelemetry.addData("xheadingerror", Angle + (pinpoint.getHeading(AngleUnit.DEGREES) - InitialDeg));
+			dashboardTelemetry.addData("fLCurrent", fL.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("fRCurrent", fR.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("rLCurrent", bL.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.addData("rBCurrent", bR.getCurrent(CurrentUnit.AMPS));
+			dashboardTelemetry.update();
 		}
-
+		fL.motor.setPower(0);
+		fR.motor.setPower(0);
+		bL.motor.setPower(0);
+		bR.motor.setPower(0);
 //		while (-(pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg) <= Angle) {
 //			error = Angle + (pinpoint.getHeading(AngleUnit.DEGREES) - InitalDeg);
 //			power = LocalPower - correction * ((LocalPower - LocalMinPower) / buffer) * (buffer - error);
@@ -248,11 +270,5 @@ public class realAutoTrust extends LinearOpMode {
 //			bR.motor.setPower(-power);
 //			pinpoint.update();
 //		}
-		fL.motor.setPower(0);
-		fR.motor.setPower(0);
-		bL.motor.setPower(0);
-		bR.motor.setPower(0);
-
-
 	}
 }

@@ -14,9 +14,7 @@ import com.seattlesolvers.solverslib.gamepad.SlewRateLimiter;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 
-@PsiKitAutoLog
 @TeleOp(name = "DirectDriveTest", group = "Testing")
 public class DirectDriveTest extends OpMode {
 	MotorEx fL, fR, bL, bR;

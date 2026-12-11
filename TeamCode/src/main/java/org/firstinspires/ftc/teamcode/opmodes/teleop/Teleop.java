@@ -22,10 +22,7 @@ import com.seattlesolvers.solverslib.util.Timing;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
-import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
-@PsiKitNoAutoLog//(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 //@Disabled
 @TeleOp(name = "TeleOp", group = "TeleOp")
 public class Teleop extends OpMode {
@@ -52,6 +49,7 @@ public class Teleop extends OpMode {
 	boolean pollenButtonTrig = false;
 	boolean ramptrig = false;
 	boolean driverSet = false;
+	boolean rampToggle = false;
 	Timing.Rate ledRefresh = new Timing().new Rate(500);
 	private constants.Driver driver = null;
 
@@ -59,7 +57,7 @@ public class Teleop extends OpMode {
 	public void init() {
 		telemetry.addData("State:", "Initializing");
 		telemetry.update();
-		Logger.start();
+
 		resetRuntime();
 		fL = new MotorEx(hardwareMap, "frontLeft");
 		fL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -163,10 +161,15 @@ public class Teleop extends OpMode {
 		}
 
 		if (GP1.getButton(GamepadKeys.Button.DPAD_DOWN)) {
-			RampServo.setPosition(1);
+			rampToggle = true;
 
 		} else if (GP1.getButton(GamepadKeys.Button.DPAD_UP)){
-			RampServo.setPosition(.2);
+			rampToggle = false;
+		}
+		if (rampToggle == true) {
+			RampServo.setPosition(1);
+		} else if (rampToggle == false) {
+			RampServo.setPosition(.4);
 		}
 
 		if (GP1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER) > 0.1) {

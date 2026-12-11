@@ -9,10 +9,7 @@ import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 
-@PsiKitAutoLog(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 @Disabled
 @TeleOp(name = "LauncherLogger", group = "Testing")
 public class LauncherTest extends OpMode {
@@ -25,7 +22,7 @@ public class LauncherTest extends OpMode {
 	@Override
 	public void init() {
 		resetRuntime();
-		Logger.recordOutput("Phase", "Init");
+		//Logger.recordOutput("Phase", "Init");
 
 		NectarMotor = new MotorEx(hardwareMap, "NectarMotor");
 		NectarMotor.setRunMode(Motor.RunMode.VelocityControl);
@@ -39,7 +36,7 @@ public class LauncherTest extends OpMode {
 
 		voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
-		Logger.recordOutput("Phase", "Init_Loop");
+		//Logger.recordOutput("Phase", "Init_Loop");
 	}
 
 	@Override
@@ -49,7 +46,7 @@ public class LauncherTest extends OpMode {
 
 	@Override
 	public void start() {
-		Logger.recordOutput("Phase", "Loop");
+		//Logger.recordOutput("Phase", "Loop");
 	}
 
 	@Override
@@ -73,14 +70,14 @@ public class LauncherTest extends OpMode {
 
 	@Override
 	public void stop() {
-		Logger.recordOutput("Phase", "Stop");
+		//Logger.recordOutput("Phase", "Stop");
 		logger();
 		NectarMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
 		PollenMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-		Logger.recordOutput("Phase", "Spool down");
+		//Logger.recordOutput("Phase", "Spool down");
 		NectarMotor.setVelocity(0);
 		PollenMotor.setVelocity(0);
-		Logger.recordOutput("Phase", "End of Execution");
+		//Logger.recordOutput("Phase", "End of Execution");
 	}
 
 	private double getNectarRPM() {
@@ -92,11 +89,11 @@ public class LauncherTest extends OpMode {
 	}
 
 	private void logger() {
-		Logger.recordOutput("Time", getRuntime());
-		Logger.recordOutput("Nectar RPM", getNectarRPM());
-		Logger.recordOutput("Pollen RPM", getPollenRPM());
-		Logger.recordOutput("Nectar Current", NectarMotor.getCurrent(CurrentUnit.AMPS));
-		Logger.recordOutput("Pollen Current", PollenMotor.getCurrent(CurrentUnit.AMPS));
-		Logger.recordOutput("Voltage", voltageSensor.getVoltage());
+//		Logger.recordOutput("Time", getRuntime());
+//		Logger.recordOutput("Nectar RPM", getNectarRPM());
+//		Logger.recordOutput("Pollen RPM", getPollenRPM());
+//		Logger.recordOutput("Nectar Current", NectarMotor.getCurrent(CurrentUnit.AMPS));
+//		Logger.recordOutput("Pollen Current", PollenMotor.getCurrent(CurrentUnit.AMPS));
+//		Logger.recordOutput("Voltage", voltageSensor.getVoltage());
 	}
 }

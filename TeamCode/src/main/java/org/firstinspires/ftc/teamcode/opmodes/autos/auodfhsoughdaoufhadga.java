@@ -15,14 +15,8 @@ import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
-import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.core.wpi.math.Pose2d;
-import org.psilynx.psikit.core.wpi.math.Rotation2d;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
-import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
 @Autonomous(name = "real")
-@PsiKitAutoLog
 public class auodfhsoughdaoufhadga extends LinearOpMode {
 	MotorEx fL, fR, bL, bR, IntakeMotor, PollenMotor, NectarMotor;
 	MecanumDrive mecanumDrive;
@@ -37,7 +31,7 @@ public class auodfhsoughdaoufhadga extends LinearOpMode {
 		telemetry.addData("State:", "Initializing");
 		telemetry.update();
 		resetRuntime();
-		Logger.start();
+
 		fL = new MotorEx(hardwareMap, "frontLeft");
 		fL.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 		fR = new MotorEx(hardwareMap, "frontRight");
@@ -92,12 +86,10 @@ public class auodfhsoughdaoufhadga extends LinearOpMode {
 		while(opModeIsActive()) {
 			pinpoint.update();
 			log();
-			Logger.recordOutput("velo", PollenMotor.getVelocity());
+
 		}
-		Logger.end();
 	}
 	private void log() {
-		Logger.recordOutput("Pose", new Pose2d(pinpoint.getPosX(DistanceUnit.INCH), pinpoint.getPosY(DistanceUnit.INCH), new Rotation2d(pinpoint.getHeading(AngleUnit.DEGREES))));
 		telemetry.addData("Pose", pinpoint.getPosX(DistanceUnit.INCH) + " " + pinpoint.getPosY(DistanceUnit.INCH) + " " + pinpoint.getHeading(AngleUnit.DEGREES));
 		telemetry.update();
 	}

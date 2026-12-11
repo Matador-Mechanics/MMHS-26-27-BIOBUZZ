@@ -6,18 +6,13 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.seattlesolvers.solverslib.drivebase.MecanumDrive;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
-import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
-
 @Autonomous(name = "Auto")
-@PsiKitAutoLog(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 public class CompAuto extends LinearOpMode {
 	MotorEx fL, fR, bL, bR;
 	MecanumDrive mecanumDrive;
 
 	@Override
 	public void runOpMode() throws InterruptedException {
-		Logger.start();
 		resetRuntime();
 		fL = new MotorEx(hardwareMap, "frontLeft");
 		fL.motor.setDirection(DcMotorSimple.Direction.REVERSE);

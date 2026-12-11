@@ -9,10 +9,7 @@ import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
 
-@PsiKitAutoLog(rlogPort = 5800, rlogFolder = "/sdcard/FIRST/PsiKit/")
 @Disabled
 @Utility(name = "IntakeLogger", description = "Spins up intake to desired speed and logs motor data.")
 public class IntakeTest extends OpMode {
@@ -26,7 +23,7 @@ public class IntakeTest extends OpMode {
 	@Override
 	public void init() {
 		resetRuntime();
-		Logger.recordOutput("Phase", "Init");
+		//Logger.recordOutput("Phase", "Init");
 
 		IntakeMotor = new MotorEx(hardwareMap, "IntakeMotor");
 		IntakeMotor.setRunMode(Motor.RunMode.VelocityControl);
@@ -35,7 +32,7 @@ public class IntakeTest extends OpMode {
 
 		voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
-		Logger.recordOutput("Phase", "Init_Loop");
+		//Logger.recordOutput("Phase", "Init_Loop");
 	}
 
 	@Override
@@ -45,7 +42,7 @@ public class IntakeTest extends OpMode {
 
 	@Override
 	public void start() {
-		Logger.recordOutput("Phase", "Loop");
+		//Logger.recordOutput("Phase", "Loop");
 	}
 
 	@Override
@@ -68,12 +65,12 @@ public class IntakeTest extends OpMode {
 
 	@Override
 	public void stop() {
-		Logger.recordOutput("Phase", "Stop");
+		//Logger.recordOutput("Phase", "Stop");
 		logger();
 		IntakeMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-		Logger.recordOutput("Phase", "Spool down");
+		//Logger.recordOutput("Phase", "Spool down");
 		IntakeMotor.setVelocity(0);
-		Logger.recordOutput("Phase", "End of Execution");
+		//Logger.recordOutput("Phase", "End of Execution");
 	}
 
 	private double getIntakeRPM() {
@@ -81,9 +78,9 @@ public class IntakeTest extends OpMode {
 	}
 
 	private void logger() {
-		Logger.recordOutput("Time", getRuntime());
-		Logger.recordOutput("Intake RPM", getIntakeRPM());
-		Logger.recordOutput("Intake Current", IntakeMotor.getCurrent(CurrentUnit.AMPS));
-		Logger.recordOutput("Voltage", voltageSensor.getVoltage());
+//		Logger.recordOutput("Time", getRuntime());
+//		Logger.recordOutput("Intake RPM", getIntakeRPM());
+//		Logger.recordOutput("Intake Current", IntakeMotor.getCurrent(CurrentUnit.AMPS));
+//		Logger.recordOutput("Voltage", voltageSensor.getVoltage());
 	}
 }

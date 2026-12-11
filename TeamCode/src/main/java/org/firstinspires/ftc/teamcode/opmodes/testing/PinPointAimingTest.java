@@ -17,11 +17,7 @@ import com.seattlesolvers.solverslib.util.MathUtils;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.globals.constants;
 import org.firstinspires.ftc.teamcode.opmodes.teleop.Teleop;
-import org.psilynx.psikit.core.Logger;
-import org.psilynx.psikit.ftc.autolog.PsiKitAutoLog;
-import org.psilynx.psikit.ftc.autolog.PsiKitNoAutoLog;
 
-@PsiKitNoAutoLog
 @Autonomous(name = "PinPointAimingTest")
 public class PinPointAimingTest extends LinearOpMode {
 
