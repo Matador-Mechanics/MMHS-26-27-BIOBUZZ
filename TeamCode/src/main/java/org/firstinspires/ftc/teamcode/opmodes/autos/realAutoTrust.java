@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.opmodes.autos;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
-import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -10,6 +9,10 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
+import com.seattlesolvers.solverslib.geometry.Pose2d;
+import com.seattlesolvers.solverslib.geometry.Rotation2d;
+import com.seattlesolvers.solverslib.geometry.Translation2d;
+import com.seattlesolvers.solverslib.geometry.Vector2d;
 import com.seattlesolvers.solverslib.hardware.motors.Motor;
 import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
@@ -106,41 +109,50 @@ public class realAutoTrust extends LinearOpMode {
 
 
 		}
-//		PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
-//
-//		sleep(4000);
-//
-//		PollenDoor.setPosition(0);
-//		sleep(pollenDownTime);
-//		PollenDoor.setPosition(.5);
-//		sleep(PollenWaitTime);
-//
-//		PollenDoor.setPosition(0);
-//		sleep(pollenDownTime);
-//		PollenDoor.setPosition(.5);
-//		sleep(PollenWaitTime);
-//
-//		PollenDoor.setPosition(0);
-//		sleep(pollenDownTime);
-//		PollenDoor.setPosition(.5);
-//		sleep(PollenWaitTime);
-//
-//		PollenDoor.setPosition(0);
-//		sleep(pollenDownTime);
-//		PollenDoor.setPosition(.5);
-//
-//		PollenMotor.stopMotor();
-//		sleep(200);
+
+		PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
+
+		sleep(5000);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+		sleep(PollenWaitTime);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+		sleep(PollenWaitTime);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+		sleep(PollenWaitTime);
+
+		PollenDoor.setPosition(0);
+		sleep(pollenDownTime);
+		PollenDoor.setPosition(.5);
+
+		PollenMotor.stopMotor();
+
+		sleep(200);
+
 
 		backward(6, 0.5, FMinPower, 2, Correction);
-		sleep(300);
-		TurnRight(90, TPower, TMinPower, 20, Correction);
-		sleep(300);
-		forward(6, 0.5, FMinPower, 2, Correction);
-		sleep(300);
-		TurnRight(90, TPower, TMinPower, 20, Correction);
-		sleep(300);
-		backward(6, 0.5, FMinPower, 2, Correction);
+//		sleep(300);
+//		TurnRight(90, TPower, TMinPower, 20, Correction);
+//		sleep(300);
+//		forward(35, 0.5, FMinPower, 2, Correction);
+//		sleep(300);
+//	//	backward(2, 0.5, FMinPower, 0, Correction);
+
+
+
+		//forward(12, 0.5, FMinPower, 2, Correction);
+//		sleep(300);
+//		TurnRight(90, TPower, TMinPower, 20, Correction);
+//		sleep(300);
+//		backward(6, 0.5, FMinPower, 2, Correction);
 
 
 	}
@@ -154,7 +166,7 @@ public class realAutoTrust extends LinearOpMode {
 		double Initalx = pinpoint.getPosX(DistanceUnit.INCH);
 		double power = 0;
 		double error = 0;
-		while (pinpoint.getPosX(DistanceUnit.INCH) - Initalx <= Distance - buffer && opModeIsActive()) {
+		while ((pinpoint.getPosX(DistanceUnit.INCH) - Initalx <= Distance - buffer) && opModeIsActive()) {
 			pinpoint.update();
 			fL.motor.setPower(LocalPower);
 			fR.motor.setPower(LocalPower);
@@ -248,7 +260,7 @@ public class realAutoTrust extends LinearOpMode {
 			telemetry.update();
 			dashboardTelemetry.addData("xHeading", pinpoint.getHeading(AngleUnit.DEGREES));
 			dashboardTelemetry.addData("xDegree", -(pinpoint.getHeading(AngleUnit.DEGREES) - InitialDeg));
-			dashboardTelemetry.addData("xheadingerror", Angle + (pinpoint.getHeading(AngleUnit.DEGREES) - InitialDeg));
+			dashboardTelemetry.addData("xHeadingError", Angle + (pinpoint.getHeading(AngleUnit.DEGREES) - InitialDeg));
 			dashboardTelemetry.addData("fLCurrent", fL.getCurrent(CurrentUnit.AMPS));
 			dashboardTelemetry.addData("fRCurrent", fR.getCurrent(CurrentUnit.AMPS));
 			dashboardTelemetry.addData("rLCurrent", bL.getCurrent(CurrentUnit.AMPS));
@@ -270,5 +282,26 @@ public class realAutoTrust extends LinearOpMode {
 //			bR.motor.setPower(-power);
 //			pinpoint.update();
 //		}
+	}
+
+	/**
+	 * <a href="https://www.desmos.com/geometry/ofomkmvhit">Desmos Link</a> Should work but no guarantees
+	 * @param target Target point
+	 * @param observer Observer pose
+	 * @param offset Offset of the pivot point from the observer point
+	 * @return The angle in degrees of the pivot point to the target point
+	 */
+	Rotation2d P2PAline(Translation2d target, Pose2d observer, Translation2d offset){
+		Translation2d pivot = new Translation2d(
+				observer.getX() + offset.getX() * Math.cos(observer.getHeading()) - offset.getY() * Math.sin(observer.getHeading()),
+				observer.getY() + offset.getX() * Math.sin(observer.getHeading()) + offset.getY() * Math.cos(observer.getHeading()));
+		Translation2d pivotDirection = new Translation2d(
+				pivot.getX() - Math.cos(observer.getHeading() - 90),
+				pivot.getY() - Math.sin(observer.getHeading() - 90));
+
+		Vector2d v1 = new Vector2d(pivotDirection.getX()-pivot.getX(), pivotDirection.getY()-pivot.getY());
+		Vector2d v2 = new Vector2d(target.getX()-pivot.getX(), target.getY()-pivot.getY());
+
+		return new Rotation2d(Math.acos(v1.dot(v2) / (v1.magnitude() * v2.magnitude())));
 	}
 }

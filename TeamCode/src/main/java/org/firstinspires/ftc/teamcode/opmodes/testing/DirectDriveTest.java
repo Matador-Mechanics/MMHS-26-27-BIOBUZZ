@@ -15,6 +15,7 @@ import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
+@Disabled
 @TeleOp(name = "DirectDriveTest", group = "Testing")
 public class DirectDriveTest extends OpMode {
 	MotorEx fL, fR, bL, bR;

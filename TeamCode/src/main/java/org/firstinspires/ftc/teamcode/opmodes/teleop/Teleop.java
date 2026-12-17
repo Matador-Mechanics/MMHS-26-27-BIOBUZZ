@@ -29,7 +29,7 @@ public class Teleop extends OpMode {
 
 	MotorEx fL, fR, bL, bR, IntakeMotor, PollenMotor, NectarMotor;
 	MecanumDrive mecanumDrive;
-	Servo PollenDoor, NectarDoor, RampServo;
+	Servo PollenDoor, NectarDoor, RightRampServo, LeftRampServo;
 	CRServo NectarIndicator, PollenIndicator;
 	GamepadEx GP1, GP1Old, GP2, GP2Old;
 	VoltageSensor voltageSensor;
@@ -39,14 +39,16 @@ public class Teleop extends OpMode {
 	private GoBildaPinpointDriver pinpoint;
 	//TODO: FIX PINPOINT
 	final double deadZone = 0.325;
-	final double nectarDownTime = 0.08;
+	final double nectarDownTime = 0.2;
 	final double pollenDownTime = 0.18;
 	double PollenWaitTime = 1.5;
+	double NectarWaitTime = 1.7;
 	double pollenRPM = 3700;
-	double nectarRPM = 0;//4250;
+	double nectarRPM = 3700;//4250;
 	boolean pollenDoorTrig = false;
 	boolean nectarDoorTrig = false;
 	boolean pollenButtonTrig = false;
+	boolean nectarButtonTrig = false;
 	boolean ramptrig = false;
 	boolean driverSet = false;
 	boolean rampToggle = false;
@@ -95,7 +97,8 @@ public class Teleop extends OpMode {
 
 		NectarIndicator = hardwareMap.get(CRServo.class, "leftSignalLight");
 
-		RampServo  = hardwareMap.get(Servo.class, "pollenRampRight");
+		RightRampServo  = hardwareMap.get(Servo.class, "pollenRampRight");
+		LeftRampServo = hardwareMap.get(Servo.class, "pollenRampLeft");
 
 		pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, "pinpoint");
 		pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
@@ -113,7 +116,8 @@ public class Teleop extends OpMode {
 
 	@Override
 	public void init_loop() {
-		RampServo.setPosition(0);
+		RightRampServo.setPosition(0);
+		LeftRampServo.setPosition(1);
 		logger();
 	}
 
@@ -167,16 +171,25 @@ public class Teleop extends OpMode {
 			rampToggle = false;
 		}
 		if (rampToggle == true) {
-			RampServo.setPosition(1);
+			RightRampServo.setPosition(1);
+			LeftRampServo.setPosition(0);
 		} else if (rampToggle == false) {
-			RampServo.setPosition(.4);
+			RightRampServo.setPosition(.4);
+			LeftRampServo.setPosition(.6);
 		}
 
-		if (GP1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER) > 0.1) {
+		if (GP1.getButton(GamepadKeys.Button.LEFT_BUMPER)) {
 			PollenMotor.setVelocity(ticksToVelocity(pollenRPM, 1));
-			NectarMotor.setVelocity(ticksToVelocity(nectarRPM, 1));
+
 		} else {
 			PollenMotor.stopMotor();
+
+		}
+		if (GP1.getButton(GamepadKeys.Button.RIGHT_BUMPER)) {
+
+			NectarMotor.setVelocity(ticksToVelocity(nectarRPM, 1));
+		} else {
+
 			NectarMotor.stopMotor();
 		}
 		if (PollenMotor.getVelocity() > (pollenRPM * 28 / 60) * .5) {
@@ -220,7 +233,7 @@ public class Teleop extends OpMode {
 //				mecanumDrive.stop();
 //			}
 //		} else {
-		double rX = deadZone(GP1.getRightX());
+		double rX = GP1.getRightX();
 		double rY = deadZone(GP1.getRightY());
 		double lX = deadZone(GP1.getLeftX());
 		double lY = deadZone(GP1.getLeftY());
@@ -369,24 +382,59 @@ public class Teleop extends OpMode {
 		}
 	}
 
-	private void timeNectarDoor() {
-		if (GP1.getButton(GamepadKeys.Button.DPAD_LEFT)) {
-			NectarClock.reset();
-			telemetry.addData("Elapsed Time", NectarClock.seconds());
-			nectarDoorTrig = true;
-		}
-		if (nectarDoorTrig) {
-			if (NectarClock.seconds() >= 0 && NectarClock.seconds() <= nectarDownTime) {
-				NectarDoor.setPosition(1);
-				telemetry.update();
+
+
+		private void timeNectarDoor() {
+			if (GP1.getButton(GamepadKeys.Button.DPAD_LEFT) && !nectarButtonTrig) {
+				NectarClock.reset();
+				telemetry.addData("Elapsed Time", NectarClock.seconds());
+				nectarButtonTrig = true;
+				nectarDoorTrig = true;
 			}
-			if (NectarClock.seconds() >= nectarDownTime && NectarClock.seconds() <= 1) {
-				NectarDoor.setPosition(.5);
-				telemetry.update();
+			if (!GP1.getButton(GamepadKeys.Button.DPAD_LEFT) && nectarButtonTrig) {
+				nectarButtonTrig = false;
 				nectarDoorTrig = false;
+				NectarDoor.setPosition(.5);
 			}
+			if (nectarDoorTrig) {
+				if (NectarClock.seconds() >= 0 && NectarClock.seconds() <= nectarDownTime) {
+					NectarDoor.setPosition(0);
+					telemetry.update();
+				} else if (NectarClock.seconds() >= nectarDownTime && NectarClock.seconds() <= nectarDownTime + NectarWaitTime) {
+					NectarDoor.setPosition(.5);
+					telemetry.update();
+
+				} else if (NectarClock.seconds() >= nectarDownTime + NectarWaitTime && NectarClock.seconds() <= 2 * nectarDownTime + NectarWaitTime) { //door up and waiting bwteen launches (1-2)
+					NectarDoor.setPosition(0);
+					telemetry.update();
+				} else if (NectarClock.seconds() >= 2 * nectarDownTime + NectarWaitTime && NectarClock.seconds() <= 2 * nectarDownTime + 2 * NectarWaitTime) {
+					NectarDoor.setPosition(.5);
+					telemetry.update();
+
+				}
+				//door up and waiting bwteen launches (2-3)
+				else if (NectarClock.seconds() >= 2 * nectarDownTime + 2 * NectarWaitTime && NectarClock.seconds() <= 3 * nectarDownTime + 2 * NectarWaitTime) {
+					NectarDoor.setPosition(0);
+					telemetry.update();
+				} else if (NectarClock.seconds() >= 3 * nectarDownTime + 2 * NectarWaitTime && NectarClock.seconds() <= 3 * nectarDownTime + 3 * NectarWaitTime) {
+					NectarDoor.setPosition(.5);
+					telemetry.update();
+
+				}
+				//door up and waiting bwteen launches (3-4)
+				else if (NectarClock.seconds() >= 3 * nectarDownTime + 3 * NectarWaitTime && NectarClock.seconds() <= 4 * nectarDownTime + 3 * NectarWaitTime) {
+					NectarDoor.setPosition(0);
+					telemetry.update();
+				} else if (NectarClock.seconds() >= 4 * nectarDownTime + 3 * NectarWaitTime && NectarClock.seconds() <= 4 * nectarDownTime + 4 * NectarWaitTime) {
+					NectarDoor.setPosition(.5);
+					telemetry.update();
+					pollenDoorTrig = false;
+				}
+			}
+
+
 		}
-	}
+
 
 	/**
 	 *
